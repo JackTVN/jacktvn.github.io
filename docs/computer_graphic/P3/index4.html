@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Glass Waterfall</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #26262b; font-family: sans-serif; font-size: 13px; color: #ddd; }
+    #canvas { width: 100%; height: 100%; display: block; }
+    #ui { position: fixed; top: 10px; left: 10px; width: 270px; display: flex; flex-direction: column; gap: 8px;
+           background: rgba(0, 0, 0, 0.45); padding: 10px; border-radius: 6px; }
+    fieldset { border: 1px solid #555; margin: 0; display: flex; flex-direction: column; gap: 4px; }
+    label { display: grid; grid-template-columns: 80px 1fr 36px; align-items: center; gap: 6px; }
+    input[type="checkbox"] { justify-self: start; }
+  </style>
+</head>
+<body>
+  <canvas id="canvas"></canvas>
+  <div id="ui">
+    <div>
+      <button id="reset-view">Reset view</button>
+      <button id="level1" onclick="location.href='index.html'">Level 1</button>
+      <button id="level2" onclick="location.href='index2.html'">Level 2</button>
+      <button id="level3" onclick="location.href='index3.html'">Level 3</button>
+      <button id="level4" onclick="location.href='index4.html'">Level 4</button>
+    </div>
+
+    <fieldset>
+      <legend>Light (0 = off)</legend>
+      <label>Intensity <input type="range" id="light" min="0" max="2" step="0.05" value="1"><span id="light-value"></span></label>
+      <label>Beam width <input type="range" id="beam" min="10" max="80" step="1" value="40"><span id="beam-value"></span></label>
+      <label>Flicker <input type="range" id="flicker" min="0" max="1" step="0.01" value="0"><span id="flicker-value"></span></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Waterfall</legend>
+      <label>Fall speed <input type="range" id="speed" min="0" max="3" step="0.05" value="1"><span id="speed-value"></span></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Material</legend>
+      <label>Shininess <input type="range" id="shininess" min="1" max="8" step="0.1" value="5"><span id="shininess-value"></span></label>
+      <label>Specular <input type="range" id="specular" min="0" max="1" step="0.01" value="0.6"><span id="specular-value"></span></label>
+      <label>Transparency <input type="range" id="transparency" min="0" max="1" step="0.01" value="0.5"><span id="transparency-value"></span></label>
+      <label>Mirror <input type="checkbox" id="mirror"></label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Glass</legend>
+      <label>Edge width <input type="range" id="edge-width" min="0" max="4" step="0.1" value="1.5"><span id="edge-width-value"></span></label>
+      <label>Tint <input type="range" id="tint" min="0" max="1" step="0.01" value="0.6"><span id="tint-value"></span></label>
+    </fieldset>
+  </div>
+  <script src="lib/gl-matrix-min.js"></script>
+  <script type="module" src="main4.js"></script>
+</body>
+</html>

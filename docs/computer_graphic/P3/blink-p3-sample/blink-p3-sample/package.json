@@ -1,0 +1,10 @@
+{
+  "name": "blink-p3",
+  "version": "1.0.0",
+  "description": "Project 3 starter: textured OBJ model viewer in WebGL2",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "npx --yes http-server -c-1 -p 8000 ."
+  }
+}

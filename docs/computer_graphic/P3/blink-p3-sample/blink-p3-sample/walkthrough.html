@@ -1,0 +1,1580 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project 3 Code Walkthrough</title>
+<!--
+  walkthrough.html: an annotated tour of the Project 3 starter code.
+
+  It fetches the real source files (main.js, the shaders, ...) when the page loads, so the
+  code you see here is always the current code. Explanations attach to the code by text
+  "anchors" (see NOTES below). If someone edits the code and an anchor no longer matches,
+  the page lists that explanation as stale at the top instead of silently dropping it.
+
+  Open it from the same local server as the project: http://localhost:8000/walkthrough.html
+-->
+<style>
+  :root {
+    --bg: #f7f7f5; --panel: #ffffff; --text: #1d1d1f; --muted: #666a70; --border: #dcdcd8;
+    --code-bg: #ffffff; --line-no: #a3a7ad; --block: #e9eef8; --block-bar: #6b8fd6;
+    --block-active: #d7e2f7; --tok: rgba(214, 160, 30, 0.18); --tok-line: #c8901a;
+    --tok-active: rgba(214, 160, 30, 0.38); --link: #2357b5; --warn-bg: #fff4d6; --warn: #7a5600;
+    --c-comment: #6e7781; --c-string: #0a7d3c; --c-number: #b3541e; --c-keyword: #8a2be2;
+    --c-type: #0b6bcb; --c-tag: #b22c50; --c-pre: #8a5a00;
+    --pop-bg: #ffffff; --pop-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17181b; --panel: #1f2125; --text: #e6e6e6; --muted: #9a9ea6; --border: #34373d;
+      --code-bg: #1b1d21; --line-no: #5d626b; --block: #222a38; --block-bar: #6f95e0;
+      --block-active: #2b3750; --tok: rgba(230, 180, 60, 0.16); --tok-line: #d9a640;
+      --tok-active: rgba(230, 180, 60, 0.34); --link: #8db4ff; --warn-bg: #3a3016; --warn: #f0cf7a;
+      --c-comment: #7f8893; --c-string: #7fd19a; --c-number: #f0a36b; --c-keyword: #c79bff;
+      --c-type: #6cb6ff; --c-tag: #ff8fa8; --c-pre: #e0b860;
+      --pop-bg: #262930; --pop-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #17181b; --panel: #1f2125; --text: #e6e6e6; --muted: #9a9ea6; --border: #34373d;
+    --code-bg: #1b1d21; --line-no: #5d626b; --block: #222a38; --block-bar: #6f95e0;
+    --block-active: #2b3750; --tok: rgba(230, 180, 60, 0.16); --tok-line: #d9a640;
+    --tok-active: rgba(230, 180, 60, 0.34); --link: #8db4ff; --warn-bg: #3a3016; --warn: #f0cf7a;
+    --c-comment: #7f8893; --c-string: #7fd19a; --c-number: #f0a36b; --c-keyword: #c79bff;
+    --c-type: #6cb6ff; --c-tag: #ff8fa8; --c-pre: #e0b860;
+    --pop-bg: #262930; --pop-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-padding-top: 16px; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  a { color: var(--link); }
+  code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.92em; }
+
+  .layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 24px;
+            max-width: 1240px; margin: 0 auto; padding: 24px 16px 80px; }
+  nav { position: sticky; top: 16px; align-self: start; max-height: calc(100vh - 32px);
+        overflow: auto; font-size: 13.5px; }
+  nav h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted);
+           margin: 0 0 8px; }
+  nav ol { list-style: none; margin: 0; padding: 0; }
+  nav > ol > li { margin-bottom: 10px; }
+  nav a { text-decoration: none; }
+  nav a:hover { text-decoration: underline; }
+  nav .file-link { font-weight: 600; font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
+  nav ol ol { margin: 4px 0 0 10px; border-left: 1px solid var(--border); padding-left: 10px; }
+  nav ol ol a { color: var(--muted); display: block; padding: 1px 0; }
+  .controls { margin: 16px 0; display: flex; flex-direction: column; gap: 6px; color: var(--muted); }
+  .controls label { cursor: pointer; }
+
+  header h1 { margin: 0 0 6px; font-size: 28px; line-height: 1.2; }
+  header p { margin: 6px 0; max-width: 72ch; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 14px 0 8px; font-size: 13.5px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .sw-block { width: 14px; height: 14px; background: var(--block); border-left: 3px solid var(--block-bar); }
+  .sw-tok { width: 18px; height: 12px; background: var(--tok); border-bottom: 2px solid var(--tok-line); }
+
+  .pipeline { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 14px 0;
+              font-size: 13px; }
+  .pipeline span { background: var(--panel); border: 1px solid var(--border); border-radius: 6px;
+                   padding: 3px 8px; }
+  .pipeline i { color: var(--muted); font-style: normal; }
+
+  .warn { background: var(--warn-bg); color: var(--warn); border-radius: 8px; padding: 10px 14px;
+          margin: 16px 0; font-size: 14px; }
+  .warn ul { margin: 6px 0 0; padding-left: 20px; }
+
+  section.file { margin-top: 40px; }
+  section.file h2 { margin: 0 0 4px; font-size: 21px; }
+  section.file h2 code { font-size: 0.95em; }
+  .role { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 99px;
+          margin-left: 8px; vertical-align: middle; border: 1px solid var(--border); color: var(--muted); }
+  .role.student { color: var(--c-string); border-color: currentColor; }
+  .intro { max-width: 76ch; }
+  .intro p { margin: 8px 0; }
+
+  .code { background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px;
+          overflow-x: auto; margin-top: 12px; padding: 8px 0;
+          font: 13px/1.6 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  .line { display: flex; min-width: max-content; border-left: 3px solid transparent; }
+  .line .no { flex: 0 0 auto; width: 3.4em; padding-right: 1em; text-align: right; color: var(--line-no);
+              user-select: none; }
+  .line .src { white-space: pre; padding-right: 16px; }
+  .line.in-block { background: var(--block); border-left-color: var(--block-bar); cursor: help; }
+  .line.in-block.active { background: var(--block-active); }
+  .line.block-start { margin-top: 5px; }
+  .line.in-block + .line:not(.in-block), .inline-note + .line { margin-top: 5px; }
+  .tok { background: var(--tok); border-bottom: 2px solid var(--tok-line); border-radius: 2px; cursor: help; }
+  .tok.active { background: var(--tok-active); }
+  .c-comment { color: var(--c-comment); font-style: italic; }
+  .c-string { color: var(--c-string); }
+  .c-number { color: var(--c-number); }
+  .c-keyword { color: var(--c-keyword); }
+  .c-type { color: var(--c-type); }
+  .c-tag { color: var(--c-tag); }
+  .c-pre { color: var(--c-pre); }
+
+  .inline-note { display: none; margin: 4px 16px 10px 3.4em; padding: 10px 14px; border-radius: 6px;
+                 background: var(--panel); border: 1px solid var(--border);
+                 font: 14px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; white-space: normal;
+                 max-width: 80ch; }
+  body.reading .inline-note { display: block; }
+  .inline-note h4, #pop h4 { margin: 0 0 4px; font-size: 14.5px; }
+  .inline-note p, #pop p { margin: 4px 0; }
+  .docs { margin: 8px 0 0; padding: 0; list-style: none; font-size: 13px; }
+  .docs li { margin: 2px 0; }
+  .docs li::before { content: "→ "; color: var(--muted); }
+
+  #pop { position: absolute; z-index: 10; width: min(440px, calc(100vw - 32px)); padding: 12px 14px;
+         background: var(--pop-bg); border: 1px solid var(--border); border-radius: 8px;
+         box-shadow: var(--pop-shadow); font-size: 14px; line-height: 1.5; }
+  #pop[hidden] { display: none; }
+  #pop .kind { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  #pop .pin-hint { margin-top: 8px; font-size: 12px; color: var(--muted); }
+  #pop.pinned { border-color: var(--block-bar); }
+
+  .error { color: var(--c-tag); font-weight: 600; }
+  @media (max-width: 820px) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
+    nav { position: static; max-height: none; }
+    nav ol ol { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav id="nav">
+    <h2>Files, in reading order</h2>
+    <ol id="nav-list"></ol>
+    <div class="controls">
+      <label><input type="checkbox" id="reading-mode"> Show block explanations under the code</label>
+      <label><input type="checkbox" id="dark-mode"> Dark theme</label>
+    </div>
+  </nav>
+
+  <main>
+    <header>
+      <h1>Project 3 Code Walkthrough</h1>
+      <p>This page walks through every file of the starter code. The code is loaded live from the
+         project, so it always matches what is in your folder.</p>
+      <p><strong>Hover</strong> over highlighted code to see what it does. <strong>Click</strong> to keep
+         the explanation open so you can follow its documentation links; press <kbd>Esc</kbd> or click
+         elsewhere to close it. To read straight through, tick
+         <em>Show block explanations under the code</em>.</p>
+      <div class="legend">
+        <span><i class="sw-block"></i> block: hover for the big picture</span>
+        <span><i class="sw-tok"></i> key call or keyword: hover for details and a doc link</span>
+      </div>
+      <p>The whole program, in the order it runs:</p>
+      <div class="pipeline">
+        <span>index.html loads scripts</span><i>→</i>
+        <span>main(): get WebGL2</span><i>→</i>
+        <span>fetch + compile shaders</span><i>→</i>
+        <span>fetch OBJ + texture image</span><i>→</i>
+        <span>parseOBJ()</span><i>→</i>
+        <span>upload to GPU</span><i>→</i>
+        <span>render() every frame</span>
+      </div>
+    </header>
+    <div id="stale"></div>
+    <div id="files"></div>
+  </main>
+</div>
+<div id="pop" hidden role="tooltip"></div>
+
+<script>
+// =============================================================================
+// Documentation link helpers (keep the notes below short)
+// =============================================================================
+const MDN = 'https://developer.mozilla.org/en-US/docs/';
+const js = (path) => MDN + 'Web/JavaScript/Reference/' + path;
+const api = (path) => MDN + 'Web/API/' + path;
+const gl1 = (m) => api('WebGLRenderingContext/' + m);
+const gl2 = (m) => api('WebGL2RenderingContext/' + m);
+const glsl = (name) => `https://registry.khronos.org/OpenGL-Refpages/es3.0/html/${name}.xhtml`;
+const glm = (mod, fn) => `https://glmatrix.net/docs/module-${mod}.html` + (fn ? `#.${fn}` : '');
+const w2f = (page) => `https://webgl2fundamentals.org/webgl/lessons/${page}.html`;
+const GLSL_SPEC = 'https://registry.khronos.org/OpenGL/specs/es/3.0/GLSL_ES_Specification_3.00.pdf';
+
+// =============================================================================
+// The files, in reading order
+// =============================================================================
+const FILES = [
+  { path: 'index.html', lang: 'html', role: 'you add UI controls', student: true,
+    intro: `<p>The web page itself. It holds the <code>&lt;canvas&gt;</code> that WebGL draws into, a small
+      control panel, and an error box. At the bottom it loads two scripts: the gl-matrix math library,
+      then <code>main.js</code>, which starts everything.</p>` },
+  { path: 'main.js', lang: 'js', role: 'you edit this', student: true,
+    intro: `<p>The heart of the program. Read it top to bottom: <code>main()</code> runs the startup steps
+      in order, <code>loadModel()</code> fetches and uploads a model, and <code>render()</code> draws one
+      frame and asks the browser to call it again.</p>
+      <p>Most of your Project 3 work (lighting values, UI hookups, animation) goes here, at the
+      <code>TODO P3-n</code> comments.</p>` },
+  { path: 'shaders/basic.vert', lang: 'glsl', role: 'you edit this', student: true,
+    intro: `<p>The <strong>vertex shader</strong> runs on the GPU once per vertex. Its job is to say where the
+      vertex lands on screen (<code>gl_Position</code>) and to pass data along to the fragment shader.</p>` },
+  { path: 'shaders/basic.frag', lang: 'glsl', role: 'you edit this', student: true,
+    intro: `<p>The <strong>fragment shader</strong> runs once per pixel that a triangle covers and decides
+      that pixel's color. Right now it only looks up the texture. Your lighting, texturing and material
+      work goes here.</p>` },
+  { path: 'helpers.js', lang: 'js', role: 'provided', student: false,
+    intro: `<p>Small utilities that <code>main.js</code> uses, so <code>main.js</code> can stay short: loading
+      files, showing errors, compiling shaders, creating buffers and textures, and the orbit camera.
+      You should not need to change it, but every line is explained here.</p>` },
+  { path: 'obj-loader.js', lang: 'js', role: 'provided', student: false,
+    intro: `<p>Turns the text of a Wavefront <code>.obj</code> file into flat arrays that WebGL can draw. It
+      works in five steps: read the raw lists, split faces into triangles, compute normals if missing,
+      "de-index" into WebGL vertices, and center and scale the model.</p>` },
+];
+
+// =============================================================================
+// NOTES: the explanations.
+//
+// Block note:  { from, to | until, up?, after?, title, text, docs }
+//   from   text that appears on the first line of the block
+//   to     the last line, matched exactly (trailing spaces ignored), searched from the first line
+//   until  OR: text that appears on the last line
+//   up     include this many lines above the `from` line (e.g. a "/**" line)
+//   after  start searching for `from` after the first line containing this text
+//   (no to/until: the block is just the `from` line)
+//
+// Token note:  { token, near?, after?, all?, title, text, docs }
+//   token  exact text to highlight, on one line
+//   near   text that identifies the line (default: the first line containing `token`)
+//   all    highlight every occurrence in the file
+//
+// docs: [[label, url], ...]
+// =============================================================================
+const NOTES = {};
+
+NOTES['index.html'] = [
+  { from: '<!doctype html>', to: '  <title>Project 3: Textured Model Viewer</title>',
+    title: 'Standard page header',
+    text: `<p><code>&lt;!doctype html&gt;</code> tells the browser to use modern standards mode. The
+      <code>charset</code> meta makes characters like "—" display correctly, and the <code>viewport</code>
+      meta makes the page size itself properly on phones.</p>`,
+    docs: [['MDN: Structuring a web page', MDN + 'Learn_web_development/Core/Structuring_content/Basic_HTML_syntax'],
+           ['MDN: &lt;meta name="viewport"&gt;', MDN + 'Web/HTML/Guides/Viewport_meta_element']] },
+  { from: '  <style>', to: '  </style>',
+    title: 'Page styles (CSS)',
+    text: `<p>The canvas fills the whole window (<code>width: 100%; height: 100%</code>), and the control panel
+      and error box float on top of it with <code>position: absolute</code>. <code>overflow: hidden</code>
+      stops the page from scrolling, so the mouse wheel can zoom the camera instead.</p>`,
+    docs: [['MDN: CSS position', MDN + 'Web/CSS/position']] },
+  { token: 'touch-action: none',
+    title: 'touch-action: none',
+    text: `<p>On touch screens, a finger drag normally scrolls or zooms the page. This turns that off for the
+      canvas, so drags reach the orbit camera as pointer events.</p>`,
+    docs: [['MDN: touch-action', MDN + 'Web/CSS/touch-action']] },
+  { from: '  <canvas id="canvas"></canvas>',
+    title: 'The canvas',
+    text: `<p>WebGL draws into this element. <code>main.js</code> finds it with
+      <code>document.getElementById('canvas')</code> and asks it for a WebGL2 context. Its drawing size is
+      set in code every frame (see <code>resizeCanvasToDisplaySize</code> in helpers.js).</p>`,
+    docs: [['MDN: &lt;canvas&gt;', MDN + 'Web/HTML/Element/canvas']] },
+  { from: '  <div id="panel">', to: '  </div>',
+    title: 'The control panel',
+    text: `<p>Ordinary HTML controls. JavaScript connects to them by their <code>id</code>
+      (<code>model-select</code>, <code>reset-view</code>, <code>status</code>). For your UI controls you will add your
+      own inputs here, give each one an <code>id</code>, and listen to it in <code>main.js</code>.</p>`,
+    docs: [['MDN: HTML form controls', MDN + 'Learn_web_development/Extensions/Forms/Basic_native_form_controls'],
+           ['MDN: &lt;input type="range"&gt; (sliders)', MDN + 'Web/HTML/Element/input/range'],
+           ['MDN: &lt;input type="color"&gt;', MDN + 'Web/HTML/Element/input/color']] },
+  { token: '<select id="model-select">',
+    title: 'Model dropdown',
+    text: `<p>Each <code>&lt;option value="…"&gt;</code> must match a key in <code>MODELS</code> in main.js.
+      <code>main.js</code> reads <code>modelSelect.value</code> and listens for its <code>change</code>
+      event to load a different model.</p>`,
+    docs: [['MDN: &lt;select&gt;', MDN + 'Web/HTML/Element/select']] },
+  { token: 'type="button"',
+    title: 'type="button"',
+    text: `<p>Says that this button does nothing by itself; JavaScript gives it its behavior (here:
+      <code>camera.reset()</code>). Without it, a button inside a form would submit the form.</p>`,
+    docs: [['MDN: &lt;button&gt;', MDN + 'Web/HTML/Element/button']] },
+  { token: '<div id="status"></div>',
+    title: 'Status line',
+    text: `<p>Empty in the HTML. <code>setStatus()</code> in main.js fills it with "Loading…" and then the
+      triangle and vertex counts.</p>` },
+  { token: '<div class="credits">',
+    title: 'Model credits',
+    text: `<p>Who made the models and textures; the README lists the same credits.
+      <code>target="_blank"</code> opens a link in a new tab, and <code>rel="noopener"</code> stops that tab
+      from controlling this page.</p>`,
+    docs: [['MDN: rel="noopener"', MDN + 'Web/HTML/Attributes/rel/noopener']] },
+  { token: '<!-- TODO (UI controls): add inputs for your light settings here. -->',
+    title: 'TODO (UI controls)',
+    text: `<p>Where your light controls go: for example sliders for light direction or intensity, and color
+      pickers. Hook them up at the matching TODO in main.js.</p>` },
+  { from: '  <div id="error" hidden></div>',
+    title: 'Error box',
+    text: `<p>Hidden until something goes wrong. <code>showError()</code> in helpers.js writes the message into
+      it and un-hides it, so errors (a missing file, a shader typo) show up on the page and not only in the
+      console.</p>`,
+    docs: [['MDN: the hidden attribute', MDN + 'Web/HTML/Global_attributes/hidden']] },
+  { from: '  <!-- gl-matrix is a classic script', to: '  <script type="module" src="main.js"></script>',
+    title: 'Loading the scripts',
+    text: `<p>Two kinds of script tags. gl-matrix is a <strong>classic script</strong>: it runs right away
+      and creates a global variable <code>glMatrix</code>. <code>main.js</code> is a <strong>module</strong>,
+      which may use <code>import</code>/<code>export</code> to share code between files. Module scripts are
+      deferred, so they always run after classic scripts and after the HTML is parsed: by then
+      <code>glMatrix</code> and the canvas both exist.</p>`,
+    docs: [['MDN: JavaScript modules', MDN + 'Web/JavaScript/Guide/Modules'],
+           ['MDN: &lt;script&gt;', MDN + 'Web/HTML/Element/script']] },
+  { token: 'type="module"',
+    title: 'type="module"',
+    text: `<p>Makes <code>main.js</code> an ES module. Modules only load over <code>http://</code>, not from
+      <code>file://</code>, which is one reason you need a local web server.</p>`,
+    docs: [['MDN: Applying the module to your HTML', MDN + 'Web/JavaScript/Guide/Modules#applying_the_module_to_your_html']] },
+];
+
+NOTES['main.js'] = [
+  { from: '// main.js — STUDENT FILE', until: 'render() draws one frame.',
+    title: 'How to read this file',
+    text: `<p>The file is laid out in the order things happen: settings, shared state, startup
+      (<code>main</code>), loading a model, and drawing (<code>render</code>).</p>` },
+  { from: "import { parseOBJ } from './obj-loader.js';", to: "} from './helpers.js';",
+    title: 'Imports',
+    text: `<p>Pulls in functions that other files <code>export</code>. Only these names are visible here; the
+      rest of helpers.js and obj-loader.js stays private to those files.</p>`,
+    docs: [['MDN: import', js('Statements/import')], ['MDN: JavaScript modules', MDN + 'Web/JavaScript/Guide/Modules']] },
+  { from: 'const { mat3, mat4 } = glMatrix;',
+    title: 'Grab mat3 and mat4 from gl-matrix',
+    text: `<p><strong>Destructuring</strong>: shorthand for <code>const mat3 = glMatrix.mat3; const mat4 =
+      glMatrix.mat4;</code>. <code>glMatrix</code> is the global created by the classic script in index.html.</p>`,
+    docs: [['MDN: Destructuring', js('Operators/Destructuring_assignment')], ['gl-matrix docs', 'https://glmatrix.net/docs/']] },
+  { from: '// Each entry in the model dropdown', to: '};',
+    title: 'MODELS: which files make up each model',
+    text: `<p>An object used as a lookup table: key = the dropdown's option value, value = the OBJ file and its
+      texture image. To add a model, add a line here and an <code>&lt;option&gt;</code> in index.html.</p>`,
+    docs: [['MDN: Object literals', js('Operators/Object_initializer')]] },
+  { from: '// Must match the layout(location = N)', until: 'const ATTRIB',
+    title: 'ATTRIB: attribute locations',
+    text: `<p>Each vertex attribute (position, normal, texture coordinate) is fed to the shader through a
+      numbered slot. basic.vert fixes the numbers with <code>layout(location = N)</code>, and these
+      constants use the same numbers, so JavaScript and GLSL agree without a lookup.</p>`,
+    docs: [['WebGL2 Fundamentals: attributes', w2f('webgl-attributes')]] },
+  { from: 'const BACKGROUND_COLOR', until: 'const FIELD_OF_VIEW',
+    title: 'Colors and field of view',
+    text: `<p>Colors in WebGL are RGBA with each channel from 0 to 1 (not 0 to 255). The fallback color is
+      magenta, which almost never appears on purpose, so it is easy to spot.</p>
+      <p>The field of view is the vertical viewing angle of the camera. gl-matrix wants radians, hence the
+      <code>* Math.PI / 180</code>.</p>`,
+    docs: [['MDN: Math.PI', js('Global_Objects/Math/PI')]] },
+  { from: '// A float has about 7 significant digits.', until: 'const TIME_WRAP_SECONDS',
+    title: 'Why time wraps around',
+    text: `<p>A 32-bit float can tell 1000.001 apart from 1000.002, but not 1000000.001 from 1000000.002. If time
+      kept growing, animations in the shader would get jumpy after a long run. Wrapping time every 1000
+      seconds keeps it small. If you animate with <code>uTime</code>, plan for this jump back to 0.</p>`,
+    docs: [['Wikipedia: single-precision float', 'https://en.wikipedia.org/wiki/Single-precision_floating-point_format']] },
+  { from: 'let gl;', until: 'let latestLoadId',
+    title: 'Shared state',
+    text: `<p>Variables that several functions below need. They are declared with <code>let</code> (not
+      <code>const</code>) because <code>main()</code> and <code>loadModel()</code> fill them in later.
+      Because this is a module, they are private to main.js, not true globals.</p>`,
+    docs: [['MDN: let', js('Statements/let')]] },
+  { token: 'currentModel = null',
+    title: 'currentModel',
+    text: `<p>Everything <code>render()</code> needs to draw the model: its vertex array object, how many
+      indices to draw, its texture, and whether it has UVs. It is replaced as a whole when a new model
+      finishes loading.</p>` },
+  { from: '// main() is async, so any error', until: 'main().catch(showError);',
+    title: 'Starting the program',
+    text: `<p>This line runs as soon as the module loads. <code>main()</code> is an <code>async</code> function,
+      so calling it returns a Promise right away. If anything inside <code>main()</code> throws, the Promise
+      is rejected and <code>.catch(showError)</code> shows the message in the red error box.</p>`,
+    docs: [['MDN: async function', js('Statements/async_function')], ['MDN: Promise.prototype.catch', js('Global_Objects/Promise/catch')]] },
+  { from: 'async function main() {', until: 'culling would make the inside',
+    title: 'Get the WebGL2 context',
+    text: `<p>The context (<code>gl</code>) is the object through which every WebGL call goes. Then the depth
+      test is turned on, so nearer triangles hide farther ones no matter what order they are drawn in.</p>
+      <p>Back-face culling (skipping triangles that face away from the camera) would be faster, but the
+      teapot is open around the lid and spout, so its inside would vanish.</p>`,
+    docs: [['WebGL2 Fundamentals: how it works', w2f('webgl-how-it-works')]] },
+  { token: "document.getElementById('canvas')",
+    title: 'document.getElementById',
+    text: `<p>Finds the element with <code>id="canvas"</code> in index.html.</p>`,
+    docs: [['MDN: getElementById', api('Document/getElementById')]] },
+  { token: 'gl.enable(gl.DEPTH_TEST)',
+    title: 'gl.enable(gl.DEPTH_TEST)',
+    text: `<p>Turns on the depth buffer: for each pixel, WebGL remembers how far away the nearest surface drawn
+      so far is, and discards fragments that are farther. Without it, whichever triangle is drawn last wins.</p>`,
+    docs: [['MDN: gl.enable', gl1('enable')], ['WebGL2 Fundamentals: 3D orthographic (depth buffer)', w2f('webgl-3d-orthographic')]] },
+  { from: '  // Step 1: load both shader files', to: '  ]);',
+    title: 'Step 1: fetch the shader sources',
+    text: `<p>The shaders live in their own files, so we download them as text. Both requests start at once,
+      and <code>await Promise.all</code> waits until both have arrived. This is faster than fetching one,
+      waiting, then fetching the other.</p>`,
+    docs: [['MDN: Promise.all', js('Global_Objects/Promise/all')], ['MDN: await', js('Operators/await')]] },
+  { token: 'const [vertexSource, fragmentSource]',
+    title: 'Array destructuring',
+    text: `<p><code>Promise.all</code> gives back an array of results in the same order as the requests. This
+      unpacks it into two named variables.</p>`,
+    docs: [['MDN: Destructuring', js('Operators/Destructuring_assignment')]] },
+  { token: 'await Promise.all', near: 'const [vertexSource, fragmentSource]',
+    title: 'await Promise.all([...])',
+    text: `<p><code>Promise.all</code> combines several Promises into one that resolves when <em>all</em> of
+      them have resolved (or rejects as soon as one fails). <code>await</code> pauses <code>main()</code>
+      until then, without freezing the page.</p>`,
+    docs: [['MDN: Promise.all', js('Global_Objects/Promise/all')], ['MDN: Using promises', MDN + 'Web/JavaScript/Guide/Using_promises']] },
+  { from: '  program = createProgram(gl, vertexSource, fragmentSource);', to: '  ]);',
+    title: 'Compile the shaders, look up the uniforms',
+    text: `<p><code>createProgram</code> (helpers.js) compiles both shaders on the GPU and links them into one
+      program; a GLSL error shows up in the error box with its line number.</p>
+      <p><code>getUniforms</code> then looks up where each uniform lives, once, so <code>render()</code> can
+      write <code>uniforms.uView</code> and so on. The names must match the shader exactly.</p>`,
+    docs: [['WebGL2 Fundamentals: shaders and GLSL', w2f('webgl-shaders-and-glsl')]] },
+  { token: '// TODO (lighting): add the names of your light and material uniforms here.',
+    title: 'TODO (lighting): new uniforms',
+    text: `<p>Every uniform you add to a shader for lighting (light direction, colors, shininess…) must also be
+      listed here, or <code>uniforms.yourName</code> will be <code>undefined</code>.</p>` },
+  { from: '  camera = new OrbitCamera(canvas);',
+    title: 'Create the camera',
+    text: `<p>The orbit camera (helpers.js) listens for mouse and keyboard input on the canvas and can give
+      <code>render()</code> a view matrix each frame.</p>`,
+    docs: [['MDN: new', js('Operators/new')]] },
+  { from: '  // Step 2: load the first model.', until: 'await loadModel(modelSelect.value);',
+    title: 'Step 2: load the first model before drawing',
+    text: `<p>This <code>await</code> is the key to the async timing. <code>render()</code> is not started
+      until the OBJ file and its texture image have both arrived and been uploaded. If drawing started
+      first, the first frames would use a missing texture and the model would look black.</p>` },
+  { token: 'modelSelect.value', near: 'await loadModel(modelSelect.value)',
+    title: 'select.value',
+    text: `<p>The <code>value</code> of the selected <code>&lt;option&gt;</code>, e.g. <code>"spot"</code>.</p>`,
+    docs: [['MDN: HTMLSelectElement.value', api('HTMLSelectElement/value')]] },
+  { from: '  // Step 3: hook up the page controls.', until: 'TODO (UI controls): connect',
+    title: 'Step 3: react to the controls',
+    text: `<p>Event listeners are functions the browser calls later, when something happens. Changing the
+      dropdown loads the chosen model; clicking the button resets the camera.</p>
+      <p>For your UI controls, add listeners here for your own inputs (for a slider, the <code>input</code> event fires
+      while dragging). Store the values in variables that <code>render()</code> sends to the shader.</p>`,
+    docs: [['MDN: addEventListener', api('EventTarget/addEventListener')], ['MDN: input event', api('Element/input_event')]] },
+  { token: "addEventListener('change'",
+    title: "The 'change' event",
+    text: `<p>For a <code>&lt;select&gt;</code>, fires when the user picks a different option.</p>`,
+    docs: [['MDN: change event', api('HTMLElement/change_event')]] },
+  { token: '.catch(showError)', near: 'loadModel(modelSelect.value).catch',
+    title: 'Why .catch here too',
+    text: `<p>This <code>loadModel</code> call happens inside an event listener, long after <code>main()</code>
+      has finished, so the <code>.catch</code> on <code>main()</code> no longer covers it. Without this, a
+      failed load would only appear in the console.</p>` },
+  { token: '() =>', near: "addEventListener('change'",
+    title: 'Arrow function',
+    text: `<p>A short way to write a function: <code>() =&gt; { ... }</code> is like
+      <code>function () { ... }</code>. Here it is the code to run when the event fires.</p>`,
+    docs: [['MDN: Arrow functions', js('Functions/Arrow_functions')]] },
+  { from: '  // Step 4: everything is ready', to: '}',
+    title: 'Step 4: start the render loop',
+    text: `<p><code>requestAnimationFrame(render)</code> asks the browser to call <code>render</code> before the
+      next screen refresh. <code>render</code> asks again at its end, which makes a loop running at the
+      display's refresh rate. It pauses automatically when the tab is hidden.</p>`,
+    docs: [['MDN: requestAnimationFrame', api('Window/requestAnimationFrame')], ['WebGL2 Fundamentals: animation', w2f('webgl-animation')]] },
+  { from: 'async function loadModel(name) {', until: 'if (!files) throw new Error',
+    title: 'loadModel: find the files',
+    text: `<p>Looks up the model's file names. If the name is not in <code>MODELS</code> (a typo in an option
+      value), it throws an error that says exactly where to look.</p>` },
+  { token: 'throw new Error',
+    title: 'throw new Error(...)',
+    text: `<p>Stops the function and passes an error up to whoever called it. Because loadModel is
+      <code>async</code>, the error becomes a rejected Promise, which <code>.catch(showError)</code> displays.</p>`,
+    docs: [['MDN: throw', js('Statements/throw')], ['MDN: Error', js('Global_Objects/Error')]] },
+  { token: '`No model named "${name}" in MODELS (main.js).`',
+    title: 'Template literal',
+    text: `<p>A string in backticks can include values with <code>\${...}</code>.</p>`,
+    docs: [['MDN: Template literals', js('Template_literals')]] },
+  { from: '  // If the user picks another model before', until: 'setStatus(`Loading',
+    title: 'Ticket numbers: the latest pick wins',
+    text: `<p>Loading takes time. If the user picks Spot, then the teapot, then Spot again quickly, three loads
+      are in flight, and they may finish in any order. Each call takes a new number; when its files arrive,
+      it only continues if its number is still the newest.</p>` },
+  { token: '++latestLoadId',
+    title: '++latestLoadId',
+    text: `<p>Adds 1 to <code>latestLoadId</code> and gives back the <em>new</em> value (pre-increment).</p>`,
+    docs: [['MDN: Increment (++)', js('Operators/Increment')]] },
+  { from: '  // Start both downloads at once', until: 'if (loadId !== latestLoadId) return;',
+    title: 'Download the OBJ and the image together',
+    text: `<p>Same pattern as Step 1: start both downloads, wait for both. After the wait, check the ticket: if
+      a newer <code>loadModel</code> call started meanwhile, quietly give up.</p>` },
+  { token: 'loadImage(files.texture)',
+    title: 'loadImage',
+    text: `<p>From helpers.js. Returns a Promise for a decoded <code>Image</code>, ready to upload as a
+      texture.</p>` },
+  { from: '  const mesh = parseOBJ(objText);', until: 'const newModel = uploadModel(mesh, image);',
+    title: 'Parse, then upload',
+    text: `<p><code>parseOBJ</code> (obj-loader.js) turns the OBJ text into typed arrays.
+      <code>uploadModel</code> (below) copies those arrays and the image into GPU memory.</p>` },
+  { from: '  // Swap in the new model only now', to: '  camera.reset();',
+    title: 'Swap models',
+    text: `<p>The old model keeps being drawn until the new one is fully ready, so there is never a blank or
+      half-loaded frame. Then the old model's GPU memory is freed and the camera goes back to its
+      starting view.</p>` },
+  { from: '  const triangles = mesh.indices.length / 3;', to: '}',
+    title: 'Report the size',
+    text: `<p>Every triangle uses 3 indices and every vertex has 3 position numbers (x, y, z), hence the
+      divisions by 3. <code>toLocaleString()</code> adds thousands separators (5,856).</p>`,
+    docs: [['MDN: Number.toLocaleString', js('Global_Objects/Number/toLocaleString')]] },
+  { from: '/** Copy mesh data and the texture image', until: 'gl.bindVertexArray(vao);',
+    title: 'uploadModel: create a vertex array object',
+    text: `<p>A <strong>vertex array object</strong> (VAO) records which buffer feeds which attribute and which
+      index buffer to use. While it is bound, every attribute setup below is recorded into it. At draw time,
+      binding the VAO restores all of that in one call.</p>`,
+    docs: [['WebGL2 Fundamentals: how it works (VAOs)', w2f('webgl-how-it-works')]] },
+  { token: 'gl.createVertexArray()',
+    title: 'gl.createVertexArray',
+    text: `<p>Creates an empty VAO (a WebGL2 feature).</p>`,
+    docs: [['MDN: createVertexArray', gl2('createVertexArray')]] },
+  { token: 'gl.bindVertexArray(vao)',
+    title: 'gl.bindVertexArray',
+    text: `<p>Makes this VAO the current one. WebGL works like a state machine: calls act on whatever is
+      currently bound.</p>`,
+    docs: [['MDN: bindVertexArray', gl2('bindVertexArray')]] },
+  { from: '  const buffers = [', until: 'gl.bindVertexArray(null);',
+    title: 'One buffer per attribute, plus the indices',
+    text: `<p>Each <code>createAttributeBuffer</code> call (helpers.js) copies one array to the GPU and connects
+      it to an attribute location: 3 numbers per vertex for positions and normals, 2 for texture
+      coordinates. The index buffer lists which vertices make each triangle.</p>
+      <p>Unbinding the VAO at the end (<code>null</code>) prevents later calls from changing it by accident.</p>`,
+    docs: [['WebGL2 Fundamentals: indexed drawing', w2f('webgl-indexed-vertices')]] },
+  { token: 'createIndexBuffer(gl, mesh.indices)',
+    title: 'createIndexBuffer',
+    text: `<p>Must be called while the VAO is bound: the VAO remembers the index buffer, so
+      <code>drawElements</code> finds it later.</p>` },
+  { from: '  return {', to: '}', after: 'function uploadModel',
+    title: 'The model object',
+    text: `<p>Bundles everything needed to draw and to clean up later. <code>vao,</code> is shorthand for
+      <code>vao: vao,</code>. The texture is created from the image here as well.</p>`,
+    docs: [['MDN: shorthand property names', js('Operators/Object_initializer#property_definitions')]] },
+  { from: '/** Free the GPU memory of a model', to: '}',
+    title: 'deleteModel: free GPU memory',
+    text: `<p>JavaScript's garbage collector frees ordinary objects, but GPU memory for buffers and textures is
+      best freed by hand. Without this, switching models back and forth would keep using more GPU memory.</p>`,
+    docs: [['MDN: deleteBuffer', gl1('deleteBuffer')], ['MDN: deleteTexture', gl1('deleteTexture')],
+           ['MDN: deleteVertexArray', gl2('deleteVertexArray')]] },
+  { from: 'function setStatus(text) {', to: '}',
+    title: 'setStatus',
+    text: `<p>Puts a message in the status line under the dropdown. <code>textContent</code> sets plain text
+      (it never interprets HTML).</p>`,
+    docs: [['MDN: textContent', api('Node/textContent')]] },
+  { from: '// The browser calls render() once per screen refresh', until: 'function render(timeMs) {',
+    title: 'render(): one frame',
+    text: `<p>Called by the browser through <code>requestAnimationFrame</code>. Each call clears the screen,
+      computes this frame's matrices, sets the uniforms, binds the texture and draws. Anything that changes
+      over time (an animation, a slider value) is picked up here every frame.</p>`,
+    docs: [['MDN: requestAnimationFrame callback', api('Window/requestAnimationFrame')]] },
+  { from: '  resizeCanvasToDisplaySize(gl.canvas);', until: 'gl.clear(gl.COLOR_BUFFER_BIT',
+    title: 'Size the canvas and clear it',
+    text: `<p>If the window was resized, the canvas's drawing buffer is resized to match. The viewport tells
+      WebGL which part of the canvas to draw into (all of it). Then the color buffer is filled with the
+      background color and the depth buffer is reset to "infinitely far".</p>`,
+    docs: [['WebGL2 Fundamentals: resizing the canvas', w2f('webgl-resizing-the-canvas')]] },
+  { token: 'gl.viewport',
+    title: 'gl.viewport',
+    text: `<p>Maps clip space (-1 to +1) to pixels: (0, 0) is the bottom-left corner, and the width and height
+      are in device pixels.</p>`,
+    docs: [['MDN: viewport', gl1('viewport')]] },
+  { token: '...BACKGROUND_COLOR',
+    title: 'Spread syntax',
+    text: `<p><code>...array</code> passes the array's items as separate arguments, so this is the same as
+      <code>gl.clearColor(0.15, 0.15, 0.17, 1.0)</code>.</p>`,
+    docs: [['MDN: Spread syntax', js('Operators/Spread_syntax')], ['MDN: clearColor', gl1('clearColor')]] },
+  { token: 'gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT',
+    title: 'Clearing two buffers at once',
+    text: `<p>The two flags are combined with bitwise OR, so one <code>gl.clear</code> call clears both the color
+      buffer and the depth buffer. Forgetting the depth bit leaves last frame's depths behind, and the model
+      vanishes after the first frame.</p>`,
+    docs: [['MDN: gl.clear', gl1('clear')]] },
+  { from: '  // --- Matrices ---', until: 'const normalMatrix = mat3.normalFromMat4',
+    title: 'This frame\'s matrices',
+    text: `<p>The standard chain: <strong>model</strong> (object space → world space), <strong>view</strong>
+      (world → camera), <strong>projection</strong> (camera → clip space, which adds perspective). The
+      <strong>normal matrix</strong> transforms normals into world space for lighting.</p>
+      <p>gl-matrix functions write their result into the first argument (<code>out</code>) and also return
+      it, which is why you see <code>mat4.create()</code> passed in.</p>`,
+    docs: [['WebGL2 Fundamentals: 3D perspective', w2f('webgl-3d-perspective')], ['WebGL2 Fundamentals: 3D cameras', w2f('webgl-3d-camera')]] },
+  { token: 'mat4.create()', near: 'const model = mat4.create()',
+    title: 'mat4.create()',
+    text: `<p>A new 4×4 identity matrix, stored as a <code>Float32Array</code> of 16 numbers in column-major
+      order (the order WebGL expects).</p>`,
+    docs: [['gl-matrix: mat4.create', glm('mat4', 'create')]] },
+  { token: 'mat4.perspective',
+    title: 'mat4.perspective(out, fovy, aspect, near, far)',
+    text: `<p>Builds a perspective projection: vertical field of view in radians, width/height aspect ratio, and
+      the near and far clipping distances (here 0.05 and 100). Anything closer than near or farther than far
+      is not drawn.</p>`,
+    docs: [['gl-matrix: mat4.perspective', glm('mat4', 'perspective')]] },
+  { token: 'gl.canvas.width / gl.canvas.height',
+    title: 'Aspect ratio',
+    text: `<p>Without it, the model would look stretched whenever the window is not square.</p>` },
+  { token: 'camera.getViewMatrix()',
+    title: 'camera.getViewMatrix()',
+    text: `<p>The orbit camera's current view, built with <code>mat4.lookAt</code> (see helpers.js).</p>` },
+  { token: 'mat3.normalFromMat4',
+    title: 'mat3.normalFromMat4',
+    text: `<p>Computes the inverse transpose of the upper-left 3×3 of a 4×4 matrix. Under a non-uniform scale
+      (say, stretching x by 2), transforming normals with the model matrix would tilt them off the surface;
+      the inverse transpose keeps them perpendicular. With an identity model matrix it is also the identity,
+      but it will matter once you transform the model.</p>`,
+    docs: [['gl-matrix: mat3.normalFromMat4', glm('mat3', 'normalFromMat4')],
+           ['WebGL2 Fundamentals: directional lighting (normal matrix)', w2f('webgl-3d-lighting-directional')]] },
+  { from: '  gl.useProgram(program);', until: 'gl.uniform1f(uniforms.uTime',
+    title: 'Send the matrices and time to the shaders',
+    text: `<p>Uniforms are values that stay the same for every vertex and pixel in one draw call. First the
+      program is made current, then each uniform is set through the location looked up at startup. The
+      function name says the type: <code>Matrix4fv</code> = 4×4 float matrix from an array,
+      <code>1f</code> = one float.</p>`,
+    docs: [['WebGL2 Fundamentals: shaders and GLSL (uniforms)', w2f('webgl-shaders-and-glsl')]] },
+  { token: 'gl.useProgram(program)',
+    title: 'gl.useProgram',
+    text: `<p>Selects which shader program the following uniform calls and draw calls use.</p>`,
+    docs: [['MDN: useProgram', gl1('useProgram')]] },
+  { token: 'gl.uniformMatrix4fv', all: true,
+    title: 'gl.uniformMatrix4fv(location, transpose, data)',
+    text: `<p>Sets a <code>mat4</code> uniform. The middle argument must be <code>false</code> in WebGL
+      (no transposing); gl-matrix already stores matrices in the column-major order GLSL expects.</p>`,
+    docs: [['MDN: uniformMatrix[234]fv', gl2('uniformMatrix')]] },
+  { token: 'gl.uniformMatrix3fv',
+    title: 'gl.uniformMatrix3fv',
+    text: `<p>The same for a <code>mat3</code>: the normal matrix.</p>`,
+    docs: [['MDN: uniformMatrix[234]fv', gl2('uniformMatrix')]] },
+  { token: 'gl.uniform1f',
+    title: 'gl.uniform1f',
+    text: `<p>Sets a single <code>float</code> uniform.</p>`,
+    docs: [['MDN: uniform[1234][fi][v]', gl1('uniform')]] },
+  { token: '(timeMs / 1000) % TIME_WRAP_SECONDS',
+    title: 'Time in seconds, wrapped',
+    text: `<p>Milliseconds to seconds, then <code>%</code> (remainder) wraps it into 0 to 1000 (see
+      TIME_WRAP_SECONDS above).</p>`,
+    docs: [['MDN: Remainder (%)', js('Operators/Remainder')]] },
+  { from: '  // --- Texture ---', until: 'gl.uniform3fv(uniforms.uFallbackColor',
+    title: 'Bind the texture',
+    text: `<p>Shaders read textures through numbered <strong>texture units</strong>. This puts the model's
+      texture in unit 0 and tells the shader's <code>sampler2D</code> to read from unit 0. It also tells the
+      shader whether the model has texture coordinates, and which color to use if not.</p>`,
+    docs: [['WebGL2 Fundamentals: textures', w2f('webgl-3d-textures')]] },
+  { token: 'gl.activeTexture(gl.TEXTURE0)',
+    title: 'gl.activeTexture',
+    text: `<p>Picks texture unit 0; the next <code>bindTexture</code> puts a texture into that unit.</p>`,
+    docs: [['MDN: activeTexture', gl1('activeTexture')]] },
+  { token: 'gl.bindTexture(gl.TEXTURE_2D, currentModel.texture)',
+    title: 'gl.bindTexture',
+    text: `<p>Puts this model's texture into the active unit.</p>`,
+    docs: [['MDN: bindTexture', gl1('bindTexture')]] },
+  { token: 'gl.uniform1i(uniforms.uTexture, 0)',
+    title: 'Sampler = unit number',
+    text: `<p>A <code>sampler2D</code> uniform is set with an <em>integer</em>: the texture unit to read from.
+      It is not the texture object itself.</p>`,
+    docs: [['MDN: uniform[1234][fi][v]', gl1('uniform')]] },
+  { token: 'currentModel.hasUVs ? 1 : 0',
+    title: 'bool uniforms',
+    text: `<p>GLSL <code>bool</code> uniforms are set with <code>uniform1i</code>: 1 for true, 0 for false.
+      <code>a ? b : c</code> is the conditional operator.</p>`,
+    docs: [['MDN: Conditional operator', js('Operators/Conditional_operator')]] },
+  { token: 'gl.uniform3fv',
+    title: 'gl.uniform3fv',
+    text: `<p>Sets a <code>vec3</code> from an array of 3 numbers. You will use this for light directions and
+      colors.</p>`,
+    docs: [['MDN: uniform[1234][fi][v]', gl1('uniform')]] },
+  { from: '  // TODO (lighting): send light', until: 'TODO (artistic): update',
+    title: 'Your uniforms go here',
+    text: `<p>Lighting: send light and material values each frame, for example
+      <code>gl.uniform3fv(uniforms.uLightDir, lightDir)</code>. Specular lighting also needs the camera
+      position: <code>camera.getPosition()</code>.</p>
+      <p>Artistic part: anything that changes over time is computed here from <code>timeMs</code> (or in the shader
+      from <code>uTime</code>).</p>` },
+  { from: '  // --- Draw ---', to: '  gl.bindVertexArray(null);',
+    title: 'Draw',
+    text: `<p>Bind the model's VAO (which brings back all its buffers and attribute settings), then draw.
+      Everything set above (program, uniforms, texture) is used by this one call.</p>`,
+    docs: [['WebGL2 Fundamentals: drawing multiple things', w2f('webgl-drawing-multiple-things')]] },
+  { token: 'gl.drawElements',
+    title: 'gl.drawElements(mode, count, type, offset)',
+    text: `<p>Draws <code>count</code> indices as triangles (every 3 make one triangle), starting at byte
+      <code>offset</code> 0 of the index buffer. <code>gl.UNSIGNED_INT</code> matches the
+      <code>Uint32Array</code> the loader returns; 32-bit indices are always available in WebGL2.</p>`,
+    docs: [['MDN: drawElements', gl1('drawElements')]] },
+  { from: '  requestAnimationFrame(render);', to: '}', after: 'gl.drawElements',
+    title: 'Ask for the next frame',
+    text: `<p>Schedules the next call to <code>render</code>, which keeps the loop going.</p>`,
+    docs: [['MDN: requestAnimationFrame', api('Window/requestAnimationFrame')]] },
+];
+
+NOTES['shaders/basic.vert'] = [
+  { from: '#version 300 es', until: '// basic.vert',
+    title: '#version 300 es',
+    text: `<p>Must be the <em>very first</em> line, with nothing before it (not even a blank line). It selects
+      GLSL ES 3.00, the WebGL2 shading language: <code>in</code>/<code>out</code> instead of
+      <code>attribute</code>/<code>varying</code>, and <code>texture()</code> instead of
+      <code>texture2D()</code>.</p>`,
+    docs: [['WebGL2 Fundamentals: WebGL1 to WebGL2', w2f('webgl1-to-webgl2')], ['GLSL ES 3.00 specification (PDF)', GLSL_SPEC]] },
+  { from: '// Attribute locations are fixed here', until: 'layout(location = 2) in vec2 aTexCoord;',
+    title: 'Vertex attributes (inputs)',
+    text: `<p>Per-vertex inputs, filled from the buffers set up in <code>uploadModel</code>. Each vertex shader
+      run gets one vertex's values. The <code>a</code> prefix is a naming convention for attributes
+      (<code>u</code> for uniforms, <code>v</code> for values passed to the fragment shader).</p>`,
+    docs: [['WebGL2 Fundamentals: attributes', w2f('webgl-attributes')]] },
+  { token: 'layout(location = 0)',
+    title: 'layout(location = N)',
+    text: `<p>Fixes the attribute's slot number, so main.js can use <code>ATTRIB.position = 0</code> directly.
+      Without it, the linker picks the numbers and JavaScript has to ask with
+      <code>gl.getAttribLocation</code>.</p>`,
+    docs: [['GLSL ES 3.00 spec §4.3.8 (layout qualifiers, PDF)', GLSL_SPEC]] },
+  { token: 'in vec3 aPosition',
+    title: 'in vec3',
+    text: `<p><code>in</code> marks an input. <code>vec3</code> is a 3-component float vector (x, y, z).
+      The buffer supplies 3 floats per vertex, matching <code>componentsPerVertex = 3</code>.</p>`,
+    docs: [['GLSL ES 3.00 spec §4.1 (basic types, PDF)', GLSL_SPEC]] },
+  { from: 'uniform mat4 uModel;', until: 'uniform mat3 uNormalMatrix;',
+    title: 'Uniforms: the matrices',
+    text: `<p>Uniforms are the same for every vertex in a draw call. These are the matrices computed in
+      <code>render()</code>. Each comment says which space it maps from and to.</p>`,
+    docs: [['WebGL2 Fundamentals: 3D cameras', w2f('webgl-3d-camera')]] },
+  { token: 'mat4', near: 'uniform mat4 uModel',
+    title: 'mat4 / mat3',
+    text: `<p>4×4 and 3×3 float matrices. <code>matrix * vector</code> applies the transformation.</p>`,
+    docs: [['GLSL ES 3.00 spec §5.10 (vector and matrix operations, PDF)', GLSL_SPEC]] },
+  { from: 'out vec2 vTexCoord;', until: 'out vec3 vWorldPosition;',
+    title: 'Outputs to the fragment shader',
+    text: `<p>Values written to an <code>out</code> variable are <strong>interpolated</strong> across the triangle,
+      and each fragment receives the blend for its position through the <code>in</code> variable with the
+      same name in basic.frag. The world-space normal and position are not used yet; they are ready for
+      your lighting.</p>`,
+    docs: [['WebGL2 Fundamentals: how it works (varyings)', w2f('webgl-how-it-works')]] },
+  { from: 'void main() {', to: '}',
+    title: 'main(): runs once per vertex',
+    text: `<p>Transforms the vertex into world space, passes the texture coordinate, normal and world position
+      along, and finally writes the clip-space position.</p>` },
+  { token: 'vec4(aPosition, 1.0)',
+    title: 'w = 1 for points',
+    text: `<p>Turns the 3D position into homogeneous coordinates. <code>w = 1</code> means "a point", so the
+      translation part of the matrix applies. (A direction would use <code>w = 0</code>.)</p>`,
+    docs: [['Wikipedia: homogeneous coordinates', 'https://en.wikipedia.org/wiki/Homogeneous_coordinates']] },
+  { token: 'uNormalMatrix * aNormal',
+    title: 'Transform the normal',
+    text: `<p>Uses the normal matrix, not <code>uModel</code>, so normals stay perpendicular to the surface. The
+      result may no longer have length 1, so normalize it before lighting.</p>`,
+    docs: [['WebGL2 Fundamentals: directional lighting', w2f('webgl-3d-lighting-directional')]] },
+  { token: 'worldPosition.xyz',
+    title: 'Swizzling',
+    text: `<p><code>.xyz</code> picks the first three components of a <code>vec4</code>. You can pick and reorder
+      components freely: <code>.zyx</code>, <code>.xx</code>, <code>.rgb</code> (the same as
+      <code>.xyz</code>).</p>`,
+    docs: [['GLSL ES 3.00 spec §5.5 (vector components, PDF)', GLSL_SPEC]] },
+  { token: 'gl_Position',
+    title: 'gl_Position',
+    text: `<p>The built-in output every vertex shader must write: the vertex's position in clip space. The GPU
+      then divides by <code>w</code> (perspective divide) and maps the result to the viewport.</p>`,
+    docs: [['Khronos: gl_Position', glsl('gl_Position')]] },
+  { token: 'uProjection * uView * worldPosition',
+    title: 'Order matters',
+    text: `<p>Read right to left: world → view → clip. Matrix multiplication is not commutative, so swapping the
+      order gives a wrong (usually blank) picture.</p>` },
+];
+
+NOTES['shaders/basic.frag'] = [
+  { from: '#version 300 es', until: '// Right now: the texture color only',
+    title: 'Fragment shader header',
+    text: `<p>The same <code>#version 300 es</code> as the vertex shader, which must come first.</p>`,
+    docs: [['GLSL ES 3.00 specification (PDF)', GLSL_SPEC]] },
+  { from: 'precision highp float;',
+    title: 'precision highp float',
+    text: `<p>Fragment shaders have no default float precision, so one must be declared. <code>highp</code> is
+      32-bit and is what you want for lighting math.</p>`,
+    docs: [['GLSL ES 3.00 spec §4.5 (precision, PDF)', GLSL_SPEC], ['WebGL2 Fundamentals: shaders and GLSL', w2f('webgl-shaders-and-glsl')]] },
+  { from: 'in vec2 vTexCoord;', until: 'in vec3 vWorldPosition;',
+    title: 'Interpolated inputs',
+    text: `<p>Match the <code>out</code> variables of basic.vert by name and type. Each fragment gets values
+      blended from the triangle's three corners.</p>` },
+  { token: 'normalize() before use',
+    title: 'Why normalize again',
+    text: `<p>Blending two unit-length vectors gives a vector shorter than 1. Lighting formulas assume unit length,
+      so call <code>normalize(vWorldNormal)</code> in the fragment shader.</p>`,
+    docs: [['Khronos: normalize', glsl('normalize')]] },
+  { from: 'uniform sampler2D uTexture;', until: 'uniform float uTime;',
+    title: 'Uniforms',
+    text: `<p>The texture to read, whether the model has texture coordinates, the fallback color, and the
+      time in seconds (ready if you want anything to change over time).</p>` },
+  { token: 'sampler2D',
+    title: 'sampler2D',
+    text: `<p>A handle to a 2D texture. Its value is the texture unit number set with
+      <code>gl.uniform1i(uniforms.uTexture, 0)</code> in main.js.</p>`,
+    docs: [['GLSL ES 3.00 spec §4.1.7 (samplers, PDF)', GLSL_SPEC]] },
+  { from: 'out vec4 fragColor;',
+    title: 'The output color',
+    text: `<p>Whatever is written here becomes the pixel's color (RGBA, each 0 to 1). In GLSL ES 3.00 you declare
+      your own output; the name is up to you (WebGL1 used the built-in <code>gl_FragColor</code>).</p>`,
+    docs: [['WebGL2 Fundamentals: WebGL1 to WebGL2', w2f('webgl1-to-webgl2')]] },
+  { from: 'void main() {', until: 'vec3 baseColor',
+    title: 'main(): runs once per fragment',
+    text: `<p>Picks the base color: from the texture if the model has texture coordinates, otherwise the
+      fallback magenta. Everything after this line starts from <code>baseColor</code>.</p>` },
+  { token: 'texture(uTexture, vTexCoord)',
+    title: 'texture(sampler, uv)',
+    text: `<p>Reads the texture at texture coordinate <code>uv</code>, with the filtering set up in
+      <code>createTexture</code> (mipmaps, linear). Returns a <code>vec4</code> (RGBA).</p>`,
+    docs: [['Khronos: texture', glsl('texture')]] },
+  { token: '.rgb',
+    title: '.rgb',
+    text: `<p>Keeps red, green and blue and drops alpha (a swizzle, like <code>.xyz</code>).</p>` },
+  { token: 'uHasTexture ?',
+    title: 'Conditional in GLSL',
+    text: `<p><code>condition ? a : b</code> works as in JavaScript. Both sides must have the same type
+      (<code>vec3</code> here).</p>` },
+  { from: '  // TODO (lighting, texturing, material)',
+    title: 'TODO (lighting, texturing, material)',
+    text: `<p>Your fragment shader work goes here, between choosing <code>baseColor</code> and writing
+      <code>fragColor</code>. A typical start: treat <code>baseColor</code> as the surface's diffuse color,
+      and compute lighting with <code>normalize(vWorldNormal)</code> and <code>vWorldPosition</code>.
+      Material settings (such as shininess) arrive as uniforms you add.</p>`,
+    docs: [['WebGL2 Fundamentals: point lighting', w2f('webgl-3d-lighting-point')]] },
+  { from: '  fragColor = vec4(baseColor, 1.0);', to: '}',
+    title: 'Write the color',
+    text: `<p>Builds an RGBA color from the RGB base color with alpha 1 (fully opaque).</p>` },
+];
+
+NOTES['helpers.js'] = [
+  { from: '// helpers.js — PROVIDED.', until: 'const { mat4, vec3 } = glMatrix;',
+    title: 'Provided helpers',
+    text: `<p>This module pulls <code>mat4</code> and <code>vec3</code> out of the global <code>glMatrix</code>,
+      which exists by the time any module runs (see the script tags in index.html).</p>` },
+  { from: '/** Fetch a text file', to: '}',
+    title: 'loadText(url)',
+    text: `<p>Downloads a file and returns its text. Two things can go wrong, and each gets its own message:
+      the request cannot be made at all (usually because the page was opened as <code>file://</code>), or the
+      server answers with an error such as 404 (wrong file name).</p>`,
+    docs: [['MDN: Using the Fetch API', api('Fetch_API/Using_Fetch')]] },
+  { token: 'export async function',
+    title: 'export async function',
+    text: `<p><code>export</code> lets other modules import this function; <code>async</code> makes it return a
+      Promise and allows <code>await</code> inside.</p>`,
+    docs: [['MDN: export', js('Statements/export')], ['MDN: async function', js('Statements/async_function')]] },
+  { token: 'await fetch(url)',
+    title: 'fetch(url)',
+    text: `<p>Starts an HTTP request and returns a Promise for the <code>Response</code>. It only rejects for
+      network-level failures; a 404 still "succeeds", which is why <code>response.ok</code> is checked next.</p>`,
+    docs: [['MDN: fetch()', api('Window/fetch')]] },
+  { token: 'try {',
+    title: 'try / catch',
+    text: `<p>Catches the error from <code>fetch</code> and replaces it with a more helpful message.</p>`,
+    docs: [['MDN: try...catch', js('Statements/try...catch')]] },
+  { token: 'response.ok',
+    title: 'response.ok',
+    text: `<p>True for HTTP status codes 200 to 299.</p>`,
+    docs: [['MDN: Response.ok', api('Response/ok')]] },
+  { token: 'response.text()',
+    title: 'response.text()',
+    text: `<p>Reads the response body as a string (also a Promise). Returning it from an <code>async</code>
+      function makes the caller's <code>await</code> wait for it.</p>`,
+    docs: [['MDN: Response.text()', api('Response/text')]] },
+  { from: ' * Load an image.', up: 1, to: '}',
+    title: 'loadImage(url)',
+    text: `<p>Images load with callbacks, not Promises. Wrapping the callbacks in <code>new Promise</code>
+      lets main.js <code>await</code> an image just like a text file: <code>onload</code> resolves the
+      Promise, <code>onerror</code> rejects it.</p>`,
+    docs: [['MDN: Promise() constructor', js('Global_Objects/Promise/Promise')], ['MDN: Image()', api('HTMLImageElement/Image')]] },
+  { token: 'image.src = url',
+    title: 'Set src last',
+    text: `<p>Setting <code>src</code> starts the download. The handlers are attached first so a very fast
+      (cached) load cannot finish before anyone is listening.</p>`,
+    docs: [['MDN: HTMLImageElement.src', api('HTMLImageElement/src')]] },
+  { from: '/** Show an error over the canvas', to: '}',
+    title: 'showError(error)',
+    text: `<p>Logs the full error (with stack trace) to the console and shows its message in the
+      <code>#error</code> box. It accepts anything that was thrown: an <code>Error</code> object has a
+      <code>message</code>; anything else is converted with <code>String()</code>.</p>`,
+    docs: [['MDN: console.error', api('console/error_static')], ['MDN: instanceof', js('Operators/instanceof')]] },
+  { from: '/** Get a WebGL2 context', to: '}',
+    title: 'getWebGL2Context(canvas)',
+    text: `<p>Asks the canvas for a WebGL2 context. <code>getContext</code> returns <code>null</code> if WebGL2
+      is unavailable (old browser, disabled GPU), so we turn that into a clear error.</p>`,
+    docs: [['MDN: getContext', api('HTMLCanvasElement/getContext')], ['WebGL2 Fundamentals: fundamentals', w2f('webgl-fundamentals')]] },
+  { from: ' * Make the canvas\'s drawing buffer', up: 1, to: '}',
+    title: 'resizeCanvasToDisplaySize(canvas)',
+    text: `<p>A canvas has two sizes: how big it looks on the page (CSS pixels, <code>clientWidth</code>) and how
+      many pixels it draws (<code>width</code>/<code>height</code>). This sets the second from the first, times
+      the screen's pixel density, so the image is sharp on high-DPI screens. Setting <code>width</code> clears
+      the canvas, so it only happens when the size changed.</p>`,
+    docs: [['WebGL2 Fundamentals: resizing the canvas', w2f('webgl-resizing-the-canvas')], ['MDN: devicePixelRatio', api('Window/devicePixelRatio')]] },
+  { from: '/** Compile a vertex + fragment shader pair', to: '}',
+    title: 'createProgram',
+    text: `<p>Compiles both shaders, attaches them to a new program and links it. Linking checks that the two
+      shaders fit together (for example, every <code>in</code> of the fragment shader has a matching
+      <code>out</code> in the vertex shader). If linking fails, the log says why.</p>`,
+    docs: [['WebGL2 Fundamentals: fundamentals', w2f('webgl-fundamentals')], ['MDN: linkProgram', gl1('linkProgram')]] },
+  { token: 'gl.attachShader(program, vs)',
+    title: 'gl.attachShader',
+    text: `<p>Adds a compiled shader to the program. A program needs exactly one vertex and one fragment
+      shader.</p>`,
+    docs: [['MDN: attachShader', gl1('attachShader')]] },
+  { token: 'gl.deleteShader(vs)',
+    title: 'Deleting shaders after linking',
+    text: `<p>After linking, the program has what it needs. Deleting the shader objects only marks them for
+      deletion; they are actually freed when the program is.</p>`,
+    docs: [['MDN: deleteShader', gl1('deleteShader')]] },
+  { token: 'gl.getProgramParameter(program, gl.LINK_STATUS)',
+    title: 'Did linking succeed?',
+    text: `<p>WebGL does not throw on shader errors; you have to ask. If it failed,
+      <code>getProgramInfoLog</code> returns the reason as text.</p>`,
+    docs: [['MDN: getProgramParameter', gl1('getProgramParameter')], ['MDN: getProgramInfoLog', gl1('getProgramInfoLog')]] },
+  { from: 'function compileShader(gl, type, source, label) {', to: '}',
+    title: 'compileShader',
+    text: `<p>Creates a shader object of the given type, gives it the GLSL source, and compiles it. On failure,
+      the info log contains the compiler's message with a line number, such as
+      <code>ERROR: 0:21: 'normalise' : no matching overloaded function found</code>; the label says which of
+      the two files it is in.</p>`,
+    docs: [['MDN: createShader', gl1('createShader')], ['MDN: shaderSource', gl1('shaderSource')],
+           ['MDN: compileShader', gl1('compileShader')], ['MDN: getShaderInfoLog', gl1('getShaderInfoLog')]] },
+  { from: ' * Look up uniform locations by name', up: 1, to: '}',
+    title: 'getUniforms',
+    text: `<p>Builds an object that maps each uniform name to its location. Note the trap described in the
+      comment: if a shader declares a uniform but never uses it, the compiler removes it, its location is
+      <code>null</code>, and setting it does nothing, without any error. If a value seems to have no effect,
+      check that the shader actually uses it.</p>`,
+    docs: [['MDN: getUniformLocation', gl1('getUniformLocation')]] },
+  { token: 'for (const name of names)',
+    title: 'for...of',
+    text: `<p>Loops over the items of an array.</p>`,
+    docs: [['MDN: for...of', js('Statements/for...of')]] },
+  { from: ' * Upload one vertex attribute', up: 1, to: '}',
+    title: 'createAttributeBuffer',
+    text: `<p>The four standard steps for one attribute: create a buffer, bind it, copy the data into it, then
+      describe to the currently bound VAO how the vertex shader should read it.</p>`,
+    docs: [['WebGL2 Fundamentals: attributes', w2f('webgl-attributes')]] },
+  { token: 'gl.bindBuffer(gl.ARRAY_BUFFER, buffer)',
+    title: 'gl.bindBuffer(ARRAY_BUFFER, …)',
+    text: `<p>Makes this the current vertex-data buffer. The next two calls act on it.</p>`,
+    docs: [['MDN: bindBuffer', gl1('bindBuffer')]] },
+  { token: 'gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW)',
+    title: 'gl.bufferData',
+    text: `<p>Copies the typed array into GPU memory. <code>STATIC_DRAW</code> is a hint that the data is
+      uploaded once and drawn many times.</p>`,
+    docs: [['MDN: bufferData', gl1('bufferData')]] },
+  { token: 'gl.enableVertexAttribArray(location)',
+    title: 'gl.enableVertexAttribArray',
+    text: `<p>Switches the attribute on, so it reads from a buffer. A disabled attribute uses one constant
+      value for every vertex.</p>`,
+    docs: [['MDN: enableVertexAttribArray', gl1('enableVertexAttribArray')]] },
+  { token: 'gl.vertexAttribPointer(location, componentsPerVertex, gl.FLOAT, false, 0, 0)',
+    title: 'gl.vertexAttribPointer(location, size, type, normalize, stride, offset)',
+    text: `<p>Tells the attribute where its data is: the currently bound buffer, <code>size</code> floats per
+      vertex, not normalized, tightly packed (stride 0), starting at byte 0. This is the call the VAO
+      records.</p>`,
+    docs: [['MDN: vertexAttribPointer', gl1('vertexAttribPointer')]] },
+  { from: '/** Upload triangle indices.', to: '}',
+    title: 'createIndexBuffer',
+    text: `<p>Same as an attribute buffer, but bound to <code>ELEMENT_ARRAY_BUFFER</code>. That binding is
+      stored in the current VAO, which is why this must be called while the VAO is bound.</p>`,
+    docs: [['MDN: bindBuffer', gl1('bindBuffer')], ['WebGL2 Fundamentals: indexed drawing', w2f('webgl-indexed-vertices')]] },
+  { from: ' * Upload an image as a texture', up: 1, to: '}',
+    title: 'createTexture',
+    text: `<p>Creates a texture, uploads the image, builds mipmaps, and sets how it is filtered and wrapped.</p>`,
+    docs: [['WebGL2 Fundamentals: textures', w2f('webgl-3d-textures')]] },
+  { token: 'gl.texImage2D',
+    title: 'gl.texImage2D',
+    text: `<p>Uploads the image into mip level 0 as 8-bit RGBA. The first row of the image (its top) becomes
+      v = 0, which is why the OBJ loader flips v.</p>`,
+    docs: [['MDN: texImage2D', gl1('texImage2D')]] },
+  { token: 'gl.generateMipmap(gl.TEXTURE_2D)',
+    title: 'Mipmaps',
+    text: `<p>Creates smaller, pre-filtered copies of the texture (½, ¼, … size). When the model is far away,
+      the GPU reads from a small copy, which avoids shimmering.</p>`,
+    docs: [['MDN: generateMipmap', gl1('generateMipmap')], ['WebGL2 Fundamentals: texture filtering', w2f('webgl-3d-textures')]] },
+  { token: 'gl.LINEAR_MIPMAP_LINEAR',
+    title: 'Trilinear filtering',
+    text: `<p>When shrinking, blend between neighboring pixels and between the two nearest mip levels. This is
+      the smoothest of the built-in choices.</p>`,
+    docs: [['MDN: texParameter', gl1('texParameter')]] },
+  { token: 'gl.TEXTURE_WRAP_S, gl.REPEAT',
+    title: 'REPEAT wrapping',
+    text: `<p>Texture coordinates outside 0 to 1 wrap around, tiling the image. The teapot's coordinates go past 1,
+      so with the default for some textures (<code>CLAMP_TO_EDGE</code>), parts of it would be smeared.
+      S and T are the texture's u and v axes.</p>`,
+    docs: [['MDN: texParameter', gl1('texParameter')]] },
+  { from: '// Orbit camera', up: 1, to: '// =============================================================================',
+    title: 'The orbit camera',
+    text: `<p>The camera always looks at a <code>target</code> point and sits on a sphere around it. Its position
+      is given by two angles (<strong>azimuth</strong> around the vertical axis, <strong>elevation</strong>
+      above the horizontal plane) and a <strong>distance</strong>: spherical coordinates.</p>`,
+    docs: [['Wikipedia: spherical coordinates', 'https://en.wikipedia.org/wiki/Spherical_coordinate_system']] },
+  { from: 'const DEFAULT_VIEW', until: 'const MAX_ELEVATION',
+    title: 'Camera limits',
+    text: `<p>The starting view and the zoom limits. Elevation stops just short of ±90°: looking straight down,
+      the "up" direction <code>[0, 1, 0]</code> would be parallel to the viewing direction, and
+      <code>lookAt</code> could not tell which way is up.</p>` },
+  { from: 'export class OrbitCamera {', to: '  }',
+    title: 'class and constructor',
+    text: `<p>A <code>class</code> groups data (<code>this.azimuth</code>, …) with the methods that use it. The
+      <code>constructor</code> runs on <code>new OrbitCamera(canvas)</code>: it sets the starting view and
+      starts listening for input.</p>`,
+    docs: [['MDN: Classes', js('Classes')]] },
+  { from: '  reset() {', to: '  }',
+    title: 'reset()',
+    text: `<p>Restores the starting view. Angles are in radians.</p>`,
+    docs: [['gl-matrix: vec3.fromValues', glm('vec3', 'fromValues')]] },
+  { from: '  /** Camera position in world space.', to: '  }',
+    title: 'getPosition(): spherical to Cartesian',
+    text: `<p>x = d·cos(elevation)·sin(azimuth), y = d·sin(elevation), z = d·cos(elevation)·cos(azimuth), then
+      offset by the target. With both angles 0, the camera sits on the +z axis looking toward −z.</p>
+      <p><code>out = vec3.create()</code> is a <strong>default parameter</strong>: callers may pass a vector to
+      fill in, or get a new one.</p>`,
+    docs: [['MDN: Default parameters', js('Functions/Default_parameters')], ['gl-matrix: vec3.add', glm('vec3', 'add')]] },
+  { from: '  getViewMatrix(out = mat4.create()) {', to: '  }',
+    title: 'getViewMatrix()',
+    text: `<p><code>mat4.lookAt(out, eye, center, up)</code> builds the view matrix for a camera at
+      <code>eye</code> looking at <code>center</code>, with <code>up</code> = +y as "up".</p>`,
+    docs: [['gl-matrix: mat4.lookAt', glm('mat4', 'lookAt')], ['WebGL2 Fundamentals: 3D cameras', w2f('webgl-3d-camera')]] },
+  { from: '  _attachEvents() {', until: "addEventListener('contextmenu'",
+    title: 'Input handling setup',
+    text: `<p>The leading underscore is a convention for "internal, not meant to be called from outside".
+      <code>dragMode</code>, <code>lastX</code> and <code>lastY</code> are shared by the event handlers
+      below (closures). Right-click normally opens a menu; that is cancelled so right-drag can pan.</p>`,
+    docs: [['MDN: Closures', MDN + 'Web/JavaScript/Guide/Closures'], ['MDN: contextmenu event', api('Element/contextmenu_event')]] },
+  { from: "    canvas.addEventListener('pointerdown'", to: '    });',
+    title: 'Start a drag',
+    text: `<p>Pointer events cover mouse, pen and touch with one API. Right button (2) or Shift means pan,
+      anything else means orbit. The start position is remembered so each move can compute how far the
+      pointer went.</p>`,
+    docs: [['MDN: Pointer events', api('Pointer_events')], ['MDN: MouseEvent.button', api('MouseEvent/button')]] },
+  { token: 'canvas.setPointerCapture(e.pointerId)',
+    title: 'setPointerCapture',
+    text: `<p>Keeps sending this pointer's events to the canvas even if it leaves the canvas, so a drag does not
+      get stuck when the mouse goes off the edge.</p>`,
+    docs: [['MDN: setPointerCapture', api('Element/setPointerCapture')]] },
+  { from: "    canvas.addEventListener('pointermove'", to: '    });',
+    title: 'Drag: move by the difference',
+    text: `<p>Each move event computes how many pixels the pointer moved since the last event
+      (<code>dx</code>, <code>dy</code>) and turns that into rotation or panning.</p>` },
+  { from: '    const endDrag = () => { dragMode = null; };', until: "addEventListener('pointercancel'",
+    title: 'End a drag',
+    text: `<p><code>pointercancel</code> fires when the browser takes over the pointer (for example, a system
+      gesture); without it a drag could get stuck "on".</p>`,
+    docs: [['MDN: pointercancel', api('Element/pointercancel_event')]] },
+  { from: "    canvas.addEventListener('wheel'", to: '    }, { passive: false });',
+    title: 'Zoom with the wheel',
+    text: `<p>Zooming multiplies the distance by <code>exp(deltaY · 0.001)</code>, so each wheel step changes it by
+      the same <em>percentage</em>, which feels even whether you are near or far. The distance is then
+      clamped between the limits.</p>`,
+    docs: [['MDN: wheel event', api('Element/wheel_event')], ['MDN: Math.exp', js('Global_Objects/Math/exp')]] },
+  { token: '{ passive: false }',
+    title: '{ passive: false }',
+    text: `<p>Browsers assume wheel listeners will not cancel scrolling, unless told otherwise. This option is
+      what allows <code>e.preventDefault()</code> to stop the page from scrolling.</p>`,
+    docs: [['MDN: addEventListener options', api('EventTarget/addEventListener#passive')]] },
+  { from: "    window.addEventListener('keydown'", to: '  }',
+    title: 'R resets the view',
+    text: `<p>Listens on the whole window, so the canvas does not need keyboard focus. Key presses are ignored
+      while the user is in an input or dropdown, so typing there does not reset the camera.</p>`,
+    docs: [['MDN: keydown event', api('Element/keydown_event')], ['MDN: KeyboardEvent.key', api('KeyboardEvent/key')]] },
+  { from: '  _orbit(dx, dy) {', to: '  }',
+    title: '_orbit: pixels to angles',
+    text: `<p>Horizontal drag changes the azimuth and vertical drag changes the elevation, at 0.01 radians
+      per pixel. <code>Math.min(MAX, Math.max(-MAX, x))</code> clamps x into [−MAX, MAX].</p>` },
+  { from: '  _pan(dx, dy) {', to: '  }',
+    title: '_pan: move the target sideways',
+    text: `<p>Builds the camera's own axes: <code>forward</code> (eye to target), <code>right</code> = forward ×
+      world-up, and <code>up</code> = right × forward. Moving the target along right and up slides the view
+      parallel to the screen. Scaling by distance makes one pixel of drag move the model about one pixel on
+      screen at any zoom.</p>`,
+    docs: [['gl-matrix: vec3.cross', glm('vec3', 'cross')], ['gl-matrix: vec3.scaleAndAdd', glm('vec3', 'scaleAndAdd')]] },
+];
+
+NOTES['obj-loader.js'] = [
+  { from: '// obj-loader.js — PROVIDED.', until: '// Not supported: negative',
+    title: 'What the loader returns',
+    text: `<p>A summary of the output and of which OBJ features are supported. An OBJ file is plain text: each
+      line starts with a keyword such as <code>v</code> (vertex position), <code>vt</code> (texture
+      coordinate), <code>vn</code> (normal) or <code>f</code> (face).</p>`,
+    docs: [['Wikipedia: Wavefront OBJ file format', 'https://en.wikipedia.org/wiki/Wavefront_.obj_file'],
+           ['WebGL2 Fundamentals: loading .obj files', w2f('webgl-load-obj')]] },
+  { from: '/**', until: 'export function parseOBJ(text) {',
+    title: 'parseOBJ(text)',
+    text: `<p>The one exported function. The comment above it is <strong>JSDoc</strong>: editors like WebStorm and
+      VS Code read it to show parameter and return types when you hover over a call.</p>`,
+    docs: [['JSDoc: @returns', 'https://jsdoc.app/tags-returns']] },
+  { from: '  // Step 1: read the raw lists', up: 1, until: 'const faces = [];',
+    title: 'Step 1: the raw lists',
+    text: `<p>Four lists that mirror the file exactly. Each face corner refers into the first three lists by
+      index.</p>` },
+  { from: '  // Splitting on \\r?\\n', until: "if (line === '' || line.startsWith('#')) continue;",
+    title: 'Go through the file line by line',
+    text: `<p>Windows files end lines with <code>\\r\\n</code>, others with <code>\\n</code>; the regular
+      expression <code>/\\r?\\n/</code> handles both. Blank lines and <code>#</code> comments are skipped.</p>`,
+    docs: [['MDN: String.split', js('Global_Objects/String/split')], ['MDN: Regular expressions', MDN + 'Web/JavaScript/Guide/Regular_expressions']] },
+  { token: 'continue',
+    title: 'continue',
+    text: `<p>Skips to the next loop iteration.</p>`,
+    docs: [['MDN: continue', js('Statements/continue')]] },
+  { from: '    const parts = line.split(/\\s+/);', to: '  }',
+    title: 'Handle each keyword',
+    text: `<p>Splitting on <code>/\\s+/</code> (one or more spaces or tabs) gives the keyword and its values.
+      Positions, UVs and normals are stored as small arrays; faces are parsed into corners.</p>` },
+  { token: '+parts[1]', near: 'filePositions.push([+parts[1]',
+    title: 'Unary plus',
+    text: `<p><code>+"1.5"</code> converts a string to a number (1.5).</p>`,
+    docs: [['MDN: Unary plus', js('Operators/Unary_plus')]] },
+  { token: 'parts.slice(1).map',
+    title: 'slice + map',
+    text: `<p><code>slice(1)</code> drops the keyword <code>"f"</code>; <code>map</code> turns each corner token
+      such as <code>"12/40/7"</code> into an object with <code>parseCorner</code>.</p>`,
+    docs: [['MDN: Array.slice', js('Global_Objects/Array/slice')], ['MDN: Array.map', js('Global_Objects/Array/map')]] },
+  { from: '  // Step 2: split every face into triangles', up: 1, to: '  }',
+    title: 'Step 2: fan triangulation',
+    text: `<p>WebGL draws only triangles, but OBJ faces can have 4 or more corners (the teapot uses quads). Every
+      triangle shares corner 0 and takes two neighbors. This works for convex faces, which is what modeling
+      tools export.</p>`,
+    docs: [['Wikipedia: fan triangulation', 'https://en.wikipedia.org/wiki/Fan_triangulation']] },
+  { from: '  // Step 3: fill in normals', up: 1, until: '    : null;',
+    title: 'Step 3: smooth normals',
+    text: `<p>If any corner has no normal, compute one per file position by averaging the normals of the
+      triangles around it. Because the positions are shared, the shading stays smooth across texture
+      seams.</p>` },
+  { token: 'triangles.some((tri) => tri.some((c) => c.vn < 0))',
+    title: 'Array.some',
+    text: `<p>True if <em>any</em> triangle has <em>any</em> corner without a normal (<code>vn</code> = −1).</p>`,
+    docs: [['MDN: Array.some', js('Global_Objects/Array/some')]] },
+  { from: '  const hasUVs = fileUVs.length > 0;', to: '  }',
+    title: 'Missing texture coordinates',
+    text: `<p>A model without <code>vt</code> lines cannot be textured. Instead of a silent black screen, the loader
+      warns in the console and main.js draws it in the fallback color.</p>`,
+    docs: [['MDN: console.warn', api('console/warn_static')]] },
+  { from: '  // Step 4: "de-index" into WebGL vertices.', up: 1, until: 'const vertexIdByKey = new Map();',
+    title: 'Step 4: de-indexing (the key idea)',
+    text: `<p>In OBJ, a corner like <code>12/40/7</code> picks position 12, UV 40 and normal 7
+      <em>separately</em>. A WebGL vertex has one index for all its attributes. So every distinct
+      combination becomes one WebGL vertex. At a texture seam, one position has two different UVs, and so
+      becomes two vertices.</p>`,
+    docs: [['WebGL2 Fundamentals: loading .obj files', w2f('webgl-load-obj')]] },
+  { token: 'new Map()',
+    title: 'Map',
+    text: `<p>A key → value table. Here: <code>"12/40/7"</code> → the WebGL vertex number already created for that
+      combination.</p>`,
+    docs: [['MDN: Map', js('Global_Objects/Map')]] },
+  { from: '  for (const tri of triangles) {', to: '  }',
+    title: 'Build the vertex arrays',
+    text: `<p>For each triangle corner: if this combination was seen before, reuse its vertex number; otherwise
+      append a new vertex (position, normal, UV) and remember its number. Either way, the number goes into
+      <code>indices</code>.</p>` },
+  { token: '`${corner.v}/${corner.vt}/${corner.vn}`',
+    title: 'The combination key',
+    text: `<p>A string such as <code>"11/39/6"</code> (0-based) that identifies the combination.</p>` },
+  { token: 'positions.length / 3',
+    title: 'Next vertex number',
+    text: `<p>Each vertex added so far put 3 numbers into <code>positions</code>, so this is the count of
+      vertices so far, which is the number of the new one.</p>` },
+  { token: 'uvs.push(t[0], 1 - t[1])',
+    title: 'The V flip',
+    text: `<p>OBJ puts v = 0 at the bottom of the image; WebGL's upload puts the top row at v = 0. Using
+      <code>1 − v</code> turns the texture right side up. If a texture looks upside down, this is the place
+      to check.</p>`,
+    docs: [['WebGL2 Fundamentals: textures', w2f('webgl-3d-textures')]] },
+  { token: 'indices.push(id)',
+    title: 'indices',
+    text: `<p>Three of these per triangle; <code>gl.drawElements</code> reads them.</p>` },
+  { from: '  // Step 5: center the model', up: 1, until: 'normalizeToUnitCube(positions);',
+    title: 'Step 5: normalize size and position',
+    text: `<p>Models come in any size and position. Centering at the origin and scaling to fit [−1, 1] means one
+      camera setup works for every model. A uniform scale does not change normal directions.</p>` },
+  { from: '  return {', to: '}', after: 'normalizeToUnitCube(positions);',
+    title: 'Typed arrays for WebGL',
+    text: `<p>WebGL needs typed arrays (fixed type, packed in memory), not ordinary JavaScript arrays. Float32 for
+      vertex data, Uint32 for indices (WebGL2 allows indices over 65,535).</p>`,
+    docs: [['MDN: Float32Array', js('Global_Objects/Float32Array')], ['MDN: Uint32Array', js('Global_Objects/Uint32Array')]] },
+  { from: '/** Parse one face corner', to: '}',
+    title: 'parseCorner',
+    text: `<p><code>"12//7".split('/')</code> gives <code>["12", "", "7"]</code>: the empty string means "no UV".
+      <code>"12".split('/')</code> gives <code>["12"]</code>, so <code>vt</code> and <code>vn</code> are
+      <code>undefined</code>. <code>toIndex</code> turns both cases into −1.</p>`,
+    docs: [['MDN: Destructuring', js('Operators/Destructuring_assignment')]] },
+  { from: '/** OBJ indices start at 1', to: '}',
+    title: 'toIndex: 1-based to 0-based',
+    text: `<p>OBJ counts from 1, JavaScript arrays from 0, hence <code>i − 1</code>. OBJ also allows negative
+      indices (counting back from the most recent vertex); those are rare, so the loader reports them clearly
+      instead of supporting them.</p>`,
+    docs: [['MDN: parseInt', js('Global_Objects/parseInt')]] },
+  { from: '/** Read list[i], with an error message', to: '}',
+    title: 'lookup',
+    text: `<p>Reading past the end of a JavaScript array gives <code>undefined</code> instead of an error, which
+      would later show up as a confusing crash. This checks right away and names the problem.</p>` },
+  { from: '/** Area-weighted smooth normal', to: '}',
+    title: 'computeSmoothNormals',
+    text: `<p>For each triangle: two edge vectors, their <strong>cross product</strong> (perpendicular to the
+      triangle; its length is twice the triangle's area), added to each of its three corners. Finally each sum
+      is normalized. Big triangles count more than slivers, which usually looks better.</p>
+      <p>The direction depends on corner order: counter-clockwise corners (seen from outside) give an outward
+      normal.</p>`,
+    docs: [['Wikipedia: cross product', 'https://en.wikipedia.org/wiki/Cross_product'],
+           ['Wikipedia: vertex normal', 'https://en.wikipedia.org/wiki/Vertex_normal']] },
+  { token: 'Math.hypot(x, y, z) || 1',
+    title: 'Length, with a guard',
+    text: `<p><code>Math.hypot</code> is √(x² + y² + z²). A position used by no triangle has length 0;
+      <code>|| 1</code> avoids dividing by zero.</p>`,
+    docs: [['MDN: Math.hypot', js('Global_Objects/Math/hypot')], ['MDN: Logical OR', js('Operators/Logical_OR')]] },
+  { from: '/** Translate and scale positions', to: '}',
+    title: 'normalizeToUnitCube',
+    text: `<p>Finds the bounding box (min and max on each axis), its center, and its longest side. Every position
+      is then shifted by −center and scaled by 2 / longest side, so the longest side runs from −1 to 1.</p>` },
+];
+
+// =============================================================================
+// Syntax highlighting: one class name per character
+// =============================================================================
+const KEYWORDS = {
+  js: new Set(('async await break case catch class const continue default else export extends for from ' +
+    'function if import in instanceof let new null of return static super this throw true false try ' +
+    'typeof undefined var while').split(' ')),
+  glsl: new Set('in out uniform layout location precision highp mediump lowp return if else for void const true false'.split(' ')),
+};
+const GLSL_TYPES = new Set('float int bool vec2 vec3 vec4 mat3 mat4 sampler2D'.split(' '));
+
+function highlight(text, lang) {
+  const cls = new Array(text.length).fill('');
+  const mark = (start, end, c) => { for (let i = start; i < end; i++) cls[i] = c; };
+  const rules = lang === 'html'
+    ? [[/<!--[\s\S]*?-->/y, 'c-comment'], [/"[^"\n]*"/y, 'c-string'], [/<\/?[a-zA-Z][\w-]*/y, 'c-tag'],
+       [/\/\*[\s\S]*?\*\//y, 'c-comment']]
+    : [[/\/\/[^\n]*/y, 'c-comment'], [/\/\*[\s\S]*?\*\//y, 'c-comment'], [/#[^\n]*/y, lang === 'glsl' ? 'c-pre' : ''],
+       [/'(?:\\.|[^'\\\n])*'/y, 'c-string'], [/"(?:\\.|[^"\\\n])*"/y, 'c-string'],
+       [/`(?:\\.|[^`\\])*`/y, 'c-string'], [/\b\d+(?:\.\d+)?(?:[eE][-+]?\d+)?\b/y, 'c-number'],
+       [/[A-Za-z_$][\w$]*/y, 'word']];
+  let i = 0;
+  while (i < text.length) {
+    let matched = false;
+    for (const [re, c] of rules) {
+      re.lastIndex = i;
+      const m = re.exec(text);
+      if (m && m[0].length) {
+        let c2 = c;
+        if (c === 'word') {
+          c2 = KEYWORDS[lang]?.has(m[0]) ? 'c-keyword' : (lang === 'glsl' && GLSL_TYPES.has(m[0]) ? 'c-type' : '');
+        }
+        mark(i, i + m[0].length, c2);
+        i += m[0].length;
+        matched = true;
+        break;
+      }
+    }
+    if (!matched) i++;
+  }
+  return cls;
+}
+
+// =============================================================================
+// Attach notes to lines
+// =============================================================================
+function findLine(lines, text, startAt = 0) {
+  for (let i = startAt; i < lines.length; i++) if (lines[i].includes(text)) return i;
+  return -1;
+}
+
+function resolveNotes(path, lines, stale) {
+  const blockOf = new Array(lines.length).fill(-1);     // line -> note index
+  const tokenOf = lines.map((l) => new Array(l.length).fill(-1)); // [line][col] -> note index
+  const notes = NOTES[path] || [];
+
+  notes.forEach((note, n) => {
+    const where = `${path}: "${note.title}"`;
+    const searchFrom = note.after ? findLine(lines, note.after) + 1 : 0;
+    if (note.after && searchFrom === 0) { stale.push(`${where}: cannot find "${note.after}"`); return; }
+
+    if (note.token) {
+      const hits = [];
+      if (note.all) {
+        lines.forEach((line, li) => {
+          let col = line.indexOf(note.token);
+          while (col >= 0) { hits.push([li, col]); col = line.indexOf(note.token, col + 1); }
+        });
+      } else {
+        const li = findLine(lines, note.near || note.token, searchFrom);
+        const col = li >= 0 ? lines[li].indexOf(note.token) : -1;
+        if (col >= 0) hits.push([li, col]);
+      }
+      if (!hits.length) { stale.push(`${where}: cannot find "${note.token}"`); return; }
+      for (const [li, col] of hits) {
+        const row = tokenOf[li];
+        if (row.slice(col, col + note.token.length).some((x) => x >= 0)) {
+          stale.push(`${where}: overlaps another highlighted token on line ${li + 1}`);
+          continue;
+        }
+        for (let k = col; k < col + note.token.length; k++) row[k] = n;
+      }
+      return;
+    }
+
+    let start = findLine(lines, note.from, searchFrom);
+    if (start < 0) { stale.push(`${where}: cannot find "${note.from}"`); return; }
+    start = Math.max(0, start - (note.up || 0));
+    let end = start + (note.up || 0);
+    if (note.to !== undefined) {
+      end = lines.findIndex((l, i) => i >= end && l.trimEnd() === note.to.trimEnd());
+    } else if (note.until !== undefined) {
+      end = findLine(lines, note.until, end);
+    }
+    if (end < 0) { stale.push(`${where}: cannot find the end line "${note.to ?? note.until}"`); return; }
+    for (let i = start; i <= end; i++) {
+      if (blockOf[i] >= 0) {
+        stale.push(`${where}: overlaps "${notes[blockOf[i]].title}" at line ${i + 1}`);
+        return;
+      }
+    }
+    for (let i = start; i <= end; i++) blockOf[i] = n;
+    note._start = start;
+    note._end = end;
+  });
+  return { blockOf, tokenOf };
+}
+
+// =============================================================================
+// Build the page
+// =============================================================================
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const slug = (path) => 'file-' + path.replace(/[^a-z0-9]+/gi, '-');
+
+function noteHTML(note, path, lineNo) {
+  const docs = (note.docs || []).map(([label, url]) =>
+    `<li><a href="${url}" target="_blank" rel="noopener">${label}</a></li>`).join('');
+  const where = note._start !== undefined ? `lines ${note._start + 1}–${note._end + 1}`
+    : (lineNo ? `line ${lineNo}` : '');
+  return `<div class="kind">${esc(path)}${where ? ', ' + where : ''}</div>
+    <h4>${note.token ? `<code>${esc(note.title)}</code>` : esc(note.title)}</h4>${note.text}
+    ${docs ? `<ul class="docs">${docs}</ul>` : ''}`;
+}
+
+function renderFile(file, text, stale) {
+  const lines = text.replace(/\r/g, '').split('\n');
+  if (lines[lines.length - 1] === '') lines.pop();
+  const cls = highlight(lines.join('\n'), file.lang);
+  const { blockOf, tokenOf } = resolveNotes(file.path, lines, stale);
+  const notes = NOTES[file.path] || [];
+
+  const out = [];
+  let offset = 0;
+  lines.forEach((line, li) => {
+    const html = wrapTokens(line, li, cls, offset, tokenOf, file.path);
+    const b = blockOf[li];
+    const attrs = b >= 0
+      ? ` class="line in-block${notes[b]._start === li ? ' block-start' : ''}" data-file="${esc(file.path)}" data-note="${b}"` +
+        (notes[b]._start === li ? ` id="${slug(file.path)}-n${b}"` : '')
+      : ' class="line"';
+    out.push(`<div${attrs}><span class="no">${li + 1}</span><span class="src">${html || ' '}</span></div>`);
+    if (b >= 0 && notes[b]._end === li) {
+      out.push(`<div class="inline-note">${noteHTML(notes[b], file.path)}</div>`);
+    }
+    offset += line.length + 1;
+  });
+  return out.join('');
+}
+
+function wrapTokens(line, li, cls, offset, tokenOf, path) {
+  let html = '';
+  let i = 0;
+  while (i < line.length) {
+    const t = tokenOf[li][i];
+    let j = i + 1;
+    while (j < line.length && tokenOf[li][j] === t) j++;
+    let inner = '';
+    let k = i;
+    while (k < j) {
+      const c = cls[offset + k];
+      let m = k + 1;
+      while (m < j && cls[offset + m] === c) m++;
+      const piece = esc(line.slice(k, m));
+      inner += c ? `<span class="${c}">${piece}</span>` : piece;
+      k = m;
+    }
+    html += t >= 0 ? `<span class="tok" tabindex="0" data-file="${esc(path)}" data-note="${t}">${inner}</span>` : inner;
+    i = j;
+  }
+  return html;
+}
+
+async function build() {
+  const stale = [];
+  const navList = document.getElementById('nav-list');
+  const container = document.getElementById('files');
+
+  const texts = await Promise.all(FILES.map(async (f) => {
+    try {
+      const r = await fetch(f.path, { cache: 'no-store' });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return await r.text();
+    } catch (err) {
+      return { error: err.message };
+    }
+  }));
+
+  FILES.forEach((file, idx) => {
+    const text = texts[idx];
+    const id = slug(file.path);
+    const section = document.createElement('section');
+    section.className = 'file';
+    section.id = id;
+    let body;
+    if (typeof text !== 'string') {
+      body = `<p class="error">Could not load ${esc(file.path)} (${esc(text.error)}). Open this page from the
+        project's local web server, e.g. http://localhost:8000/walkthrough.html.</p>`;
+    } else {
+      body = `<div class="code">${renderFile(file, text, stale)}</div>`;
+    }
+    section.innerHTML = `<h2><code>${esc(file.path)}</code><span class="role${file.student ? ' student' : ''}">${esc(file.role)}</span></h2>
+      <div class="intro">${file.intro}</div>${body}`;
+    container.appendChild(section);
+
+    const blocks = (NOTES[file.path] || []).map((n, i) => [n, i]).filter(([n]) => n._start !== undefined)
+      .sort((a, b) => a[0]._start - b[0]._start);
+    const li = document.createElement('li');
+    li.innerHTML = `<a class="file-link" href="#${id}">${esc(file.path)}</a>
+      <ol>${blocks.map(([n, i]) => `<li><a href="#${id}-n${i}">${esc(n.title)}</a></li>`).join('')}</ol>`;
+    navList.appendChild(li);
+  });
+
+  if (stale.length) {
+    document.getElementById('stale').innerHTML = `<div class="warn"><strong>${stale.length} explanation(s) no
+      longer match the code</strong> (the code changed since they were written). Update their anchors in the
+      NOTES section of walkthrough.html:<ul>${stale.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></div>`;
+  }
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+}
+
+// =============================================================================
+// Hover / click popover
+// =============================================================================
+const pop = document.getElementById('pop');
+let hideTimer = null;
+let pinned = false;
+let activeEls = [];
+
+function targetOf(el) {
+  return el.closest?.('.tok') || el.closest?.('.line.in-block');
+}
+
+function setActive(target) {
+  activeEls.forEach((e) => e.classList.remove('active'));
+  activeEls = [];
+  if (!target) return;
+  if (target.classList.contains('tok')) {
+    activeEls = [target];
+  } else {
+    activeEls = [...document.querySelectorAll(
+      `.line[data-file="${CSS.escape(target.dataset.file)}"][data-note="${target.dataset.note}"]`)];
+  }
+  activeEls.forEach((e) => e.classList.add('active'));
+}
+
+function showFor(target, pin) {
+  clearTimeout(hideTimer);
+  const note = NOTES[target.dataset.file][+target.dataset.note];
+  const lineNo = target.closest('.line')?.querySelector('.no')?.textContent;
+  pop.innerHTML = noteHTML(note, target.dataset.file, lineNo) +
+    (pin ? '' : '<div class="pin-hint">Click to keep this open.</div>');
+  pop.hidden = false;
+  pop.classList.toggle('pinned', pin);
+  pinned = pin;
+  setActive(target);
+
+  // Place it below the token, or below the hovered line of a block, kept on screen.
+  const anchor = target.classList.contains('tok') ? target : (lastHoverLine || target);
+  const r = anchor.getBoundingClientRect();
+  const w = pop.offsetWidth;
+  const h = pop.offsetHeight;
+  let left = target.classList.contains('tok') ? r.left : Math.max(r.left + 60, lastMouseX - w / 2);
+  left = Math.min(Math.max(16, left), document.documentElement.clientWidth - w - 16);
+  let top = r.bottom + 6;
+  if (top + h > window.innerHeight - 8 && r.top - h - 6 > 8) top = r.top - h - 6;
+  pop.style.left = `${left + window.scrollX}px`;
+  pop.style.top = `${top + window.scrollY}px`;
+}
+
+function hideSoon() {
+  if (pinned) return;
+  clearTimeout(hideTimer);
+  hideTimer = setTimeout(() => { pop.hidden = true; setActive(null); }, 250);
+}
+
+function unpin() {
+  pinned = false;
+  pop.hidden = true;
+  setActive(null);
+}
+
+let lastHoverLine = null;
+let lastMouseX = 0;
+let currentTarget = null;
+document.addEventListener('mouseover', (e) => {
+  if (pop.contains(e.target)) { clearTimeout(hideTimer); return; }
+  if (pinned) return;
+  lastMouseX = e.clientX;
+  lastHoverLine = e.target.closest?.('.line') || null;
+  const t = targetOf(e.target);
+  if (t && t !== currentTarget) { currentTarget = t; showFor(t, false); }
+  else if (!t) { currentTarget = null; hideSoon(); }
+});
+pop.addEventListener('mouseleave', hideSoon);
+
+document.addEventListener('click', (e) => {
+  if (pop.contains(e.target)) return; // let doc links work
+  const t = targetOf(e.target);
+  if (t) {
+    lastMouseX = e.clientX;
+    lastHoverLine = e.target.closest('.line');
+    currentTarget = t;
+    showFor(t, true);
+  } else if (pinned) {
+    unpin();
+  }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') unpin();
+  if (e.key === 'Enter' && e.target.classList?.contains('tok')) showFor(e.target, true);
+});
+document.addEventListener('focusin', (e) => {
+  if (e.target.classList?.contains('tok') && !pinned) {
+    lastHoverLine = e.target.closest('.line');
+    showFor(e.target, false);
+  }
+});
+
+// Nav links: jump to the block and pin its explanation.
+document.getElementById('nav-list').addEventListener('click', (e) => {
+  const a = e.target.closest('a');
+  const target = a && document.querySelector(a.getAttribute('href'));
+  if (!target || !target.classList.contains('line')) return;
+  e.preventDefault();
+  e.stopPropagation();
+  history.replaceState(null, '', a.getAttribute('href'));
+  target.scrollIntoView({ block: 'start' });
+  lastHoverLine = target;
+  lastMouseX = target.getBoundingClientRect().left + 200;
+  currentTarget = target;
+  showFor(target, true);
+});
+
+// =============================================================================
+// Settings (remembered per browser)
+// =============================================================================
+function pref(key, fallback) {
+  try { return localStorage.getItem(key) ?? fallback; } catch { return fallback; }
+}
+function savePref(key, value) {
+  try { localStorage.setItem(key, value); } catch { /* storage unavailable: fine */ }
+}
+const reading = document.getElementById('reading-mode');
+reading.checked = pref('walkthrough-reading', '0') === '1';
+document.body.classList.toggle('reading', reading.checked);
+reading.addEventListener('change', () => {
+  document.body.classList.toggle('reading', reading.checked);
+  savePref('walkthrough-reading', reading.checked ? '1' : '0');
+});
+const dark = document.getElementById('dark-mode');
+const systemDark = matchMedia('(prefers-color-scheme: dark)').matches;
+const theme = pref('walkthrough-theme', systemDark ? 'dark' : 'light');
+dark.checked = theme === 'dark';
+document.documentElement.dataset.theme = theme;
+dark.addEventListener('change', () => {
+  const t = dark.checked ? 'dark' : 'light';
+  document.documentElement.dataset.theme = t;
+  savePref('walkthrough-theme', t);
+});
+
+build();
+</script>
+</body>
+</html>

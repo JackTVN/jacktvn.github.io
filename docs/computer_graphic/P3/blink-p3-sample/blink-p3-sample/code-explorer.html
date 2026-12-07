@@ -1,0 +1,1156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project 3 Code Explorer</title>
+<!--
+  code-explorer.html: explore the Project 3 starter code with its comments removed.
+
+  The page fetches the real source files when it opens, removes their comments, and splits
+  each file into SECTIONS (see the NOTES section of the script below). Hover over the code
+  to see what a section does; click a line to read its note in the side panel.
+
+  Sections and line notes attach to the code by plain text. If the code changes and a piece
+  of text can no longer be found, the page lists it at the top instead of dropping it silently.
+
+  Open it from the project's local web server: http://localhost:8000/code-explorer.html
+-->
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --text: #1f2933; --muted: #616e7c; --accent: #2f5fd0;
+    --border: #e1e4e8; --chip: #eef0f3; --chip-hover: #dde1e6; --panel: #f6f7f9;
+    --line-box: #f0f4fc; --line-box-border: #d4def4; --warn-bg: #fff4d6; --warn: #7a5600;
+    --code-bg: #1e2430; --code-text: #e6e9ef; --ln: #5c6577; --todo: #ffcb6b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #121418; --card: #1a1d23; --text: #e4e7ec; --muted: #9aa3ae; --accent: #7aa2ff;
+      --border: #2d323b; --chip: #262a32; --chip-hover: #323743; --panel: #20242b;
+      --line-box: #1f2a40; --line-box-border: #34466b; --warn-bg: #3a3016; --warn: #f0cf7a;
+      --code-bg: #161a22; --code-text: #e6e9ef; --ln: #566072; --todo: #ffcb6b;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #121418; --card: #1a1d23; --text: #e4e7ec; --muted: #9aa3ae; --accent: #7aa2ff;
+    --border: #2d323b; --chip: #262a32; --chip-hover: #323743; --panel: #20242b;
+    --line-box: #1f2a40; --line-box-border: #34466b; --warn-bg: #3a3016; --warn: #f0cf7a;
+    --code-bg: #161a22; --code-text: #e6e9ef; --ln: #566072; --todo: #ffcb6b;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg);
+         color: var(--text); line-height: 1.5; }
+  header { background: var(--card); border-bottom: 1px solid var(--border); padding: 1rem 1.5rem; }
+  header .row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap;
+                max-width: 1280px; margin: 0 auto; }
+  h1 { margin: 0; font-size: 1.3rem; }
+  .theme-toggle { font-size: 0.85rem; color: var(--muted); cursor: pointer; }
+  main { max-width: 1280px; margin: 1.5rem auto; padding: 1.5rem; background: var(--card); border-radius: 10px;
+         box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08); }
+  h2 { margin-top: 0; }
+  h3 { font-size: 1rem; margin: 0.5rem 0; }
+  a { color: var(--accent); }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.88em;
+         background: var(--chip); padding: 0.05em 0.3em; border-radius: 3px; }
+  .note { color: var(--muted); font-size: 0.9rem; }
+  .warn { background: var(--warn-bg); color: var(--warn); border-radius: 8px; padding: 0.6rem 1rem;
+          margin: 0 0 1rem; font-size: 0.9rem; }
+  .warn ul { margin: 0.3rem 0 0; padding-left: 1.2rem; }
+  button { font: inherit; border: 0; cursor: pointer; }
+
+  /* File tabs */
+  .file-tabs { display: flex; flex-wrap: wrap; gap: 0.25rem; border-bottom: 1px solid var(--border);
+               margin: 1rem 0 0.75rem; }
+  .file-tab { background: none; color: var(--muted); padding: 0.4rem 0.8rem; border-bottom: 3px solid transparent;
+              margin-bottom: -1px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.88rem; }
+  .file-tab:hover { color: var(--text); }
+  .file-tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+  .file-tab .who { font-family: system-ui, sans-serif; font-size: 0.7rem; font-weight: 600; margin-left: 0.35rem;
+                   color: var(--muted); }
+  .file-tab .who.you { color: #1b7f4b; }
+  :root[data-theme="dark"] .file-tab .who.you { color: #7fd19a; }
+
+  /* Section chips */
+  .explore-nav { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.5rem 0 1rem; }
+  .nav-chip { margin: 0; padding: 0.2rem 0.6rem; font-size: 0.8rem; background: var(--chip); color: var(--text);
+              border-left: 4px solid var(--section-color); border-radius: 4px; }
+  .nav-chip:hover { background: var(--chip-hover); }
+
+  /* Code and panel */
+  .explore-layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 1.25rem; align-items: start; }
+  .code-view { background: var(--code-bg); color: var(--code-text); border-radius: 8px; padding: 0.5rem 0;
+               overflow-x: auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85rem;
+               line-height: 1.5; }
+  .code-view:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .code-section { position: relative; border-left: 4px solid transparent;
+                  border-left-color: color-mix(in srgb, var(--section-color) 25%, transparent);
+                  transition: background 0.15s; min-width: max-content; }
+  .code-section + .code-section { margin-top: 0.9rem; }
+  .code-section.hover { background: rgba(255, 255, 255, 0.05); border-left-color: var(--section-color); }
+  .section-tag { display: none; position: sticky; float: right; top: 0; right: 0.5rem; z-index: 1;
+                 margin: 0.15rem 0.5rem 0 0; padding: 0.05rem 0.5rem;
+                 font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 0.75rem; font-weight: 600;
+                 color: #1e2430; background: var(--section-color); border-radius: 4px; pointer-events: none; }
+  .code-section.hover .section-tag { display: block; }
+  .code-line { display: flex; white-space: pre; cursor: pointer; min-height: 1.5em; }
+  .code-line:hover { background: rgba(255, 255, 255, 0.07); }
+  .code-line.selected { background: rgba(97, 145, 255, 0.28); }
+  .ln { flex: none; width: 3rem; padding-right: 0.5rem; text-align: right; color: var(--ln); user-select: none; }
+  .dot { flex: none; width: 1rem; text-align: center; user-select: none; }
+  .has-note .dot::before { content: "•"; color: var(--section-color); }
+  .has-comment .dot::before { content: "◦"; color: var(--section-color); }
+  .code-text { padding-right: 1rem; }
+  .tok-keyword { color: #c792ea; }
+  .tok-type { color: #89ddff; }
+  .tok-string { color: #c3e88d; }
+  .tok-number { color: #f78c6c; }
+  .tok-function { color: #82aaff; }
+  .tok-constant { color: #ffcb6b; }
+  .tok-tag { color: #f07178; }
+  .tok-pre { color: #ffcb6b; }
+  .tok-todo { color: var(--todo); font-style: italic; }
+
+  .explore-panel { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto;
+                   display: flex; flex-direction: column; gap: 0.75rem; }
+  .panel-box { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 0.9rem 1rem;
+               font-size: 0.92rem; }
+  .panel-box h3 { margin: 0 0 0.5rem; }
+  .panel-box p { margin: 0 0 0.6rem; }
+  .panel-box p:last-child { margin-bottom: 0; }
+  .line-box { background: var(--line-box); border-color: var(--line-box-border); }
+  .panel-kicker { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase;
+                  color: var(--muted); margin: 0 0 0.3rem !important; }
+  .panel-code { margin: 0 0 0.6rem; padding: 0.5rem 0.75rem; font-size: 0.8rem; white-space: pre-wrap;
+                background: var(--code-bg); color: var(--code-text); border-radius: 6px;
+                font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .orig-comment { margin-top: 0.6rem; font-size: 0.85rem; }
+  .orig-comment summary { cursor: pointer; color: var(--muted); }
+  .orig-comment pre { margin: 0.4rem 0 0; white-space: pre-wrap; font-size: 0.8rem; color: var(--muted);
+                      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .link-list { margin: 0; padding-left: 1.1rem; }
+  .link-list li { margin-bottom: 0.25rem; }
+  .error { color: #b3261e; font-weight: 600; }
+
+  @media (max-width: 900px) {
+    main { margin: 0; border-radius: 0; padding: 1rem; }
+    header { padding: 0.75rem 1rem; }
+    .explore-layout { grid-template-columns: minmax(0, 1fr); }
+    .explore-panel { top: auto; bottom: 0; max-height: 45vh; background: var(--card); padding-top: 0.5rem;
+                     box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.08); }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <div class="row">
+      <h1>Project 3 Code Explorer</h1>
+      <label class="theme-toggle"><input type="checkbox" id="dark-mode"> Dark theme</label>
+    </div>
+  </header>
+
+  <main>
+    <h2>Explore the code</h2>
+    <p>
+      Here is the whole Project 3 starter, one file at a time, with its comments removed. Hover over the
+      code to see what each part does, and click any line to read more about it. Line numbers match the
+      real files, so you can find each line in your editor.
+    </p>
+    <div id="stale"></div>
+    <div id="file-tabs" class="file-tabs" role="tablist" aria-label="Files"></div>
+    <nav id="explore-nav" class="explore-nav" aria-label="Jump to a section"></nav>
+    <div class="explore-layout">
+      <div id="explore-code" class="code-view" tabindex="0"
+        aria-label="The code. Use the up and down arrow keys to move between lines."></div>
+      <aside class="explore-panel">
+        <div id="explore-line" class="panel-box line-box" hidden></div>
+        <div id="explore-section" class="panel-box"></div>
+      </aside>
+    </div>
+  </main>
+
+<script>
+// =====================================================================
+//  Documentation link helpers
+// =====================================================================
+const MDN = 'https://developer.mozilla.org/en-US/docs/';
+const js = (path) => MDN + 'Web/JavaScript/Reference/' + path;
+const api = (path) => MDN + 'Web/API/' + path;
+const gl1 = (m) => [`MDN: gl.${m}()`, api('WebGLRenderingContext/' + m)];
+const gl2 = (m) => [`MDN: gl.${m}()`, api('WebGL2RenderingContext/' + m)];
+const glsl = (name) => [`Khronos: ${name}`, `https://registry.khronos.org/OpenGL-Refpages/es3.0/html/${name}.xhtml`];
+const glm = (mod, fn) => [`gl-matrix: ${mod}.${fn}`, `https://glmatrix.net/docs/module-${mod}.html#.${fn}`];
+const W2F = 'https://webgl2fundamentals.org/webgl/lessons/';
+const w2f = (title, page) => [`WebGL2 Fundamentals: ${title}`, `${W2F}${page}.html`];
+const SPEC = (section) => [`GLSL ES 3.00 spec ${section} (PDF)`,
+  'https://registry.khronos.org/OpenGL/specs/es/3.0/GLSL_ES_Specification_3.00.pdf'];
+
+// =====================================================================
+//  FILES and their NOTES
+// =====================================================================
+//
+// Each file is split into sections, in the order they appear in the file.
+//   from     - text on the first line of the section (comments removed). The
+//              section runs until the next section starts. Searched after the
+//              previous section's first line, so repeated lines are fine.
+//   title    - shown on the chip, the section tag and in the panel
+//   summary  - what the section does. Blank lines separate paragraphs.
+//   links    - (optional) [link text, url] pairs
+//   notes    - notes for single lines:
+//                match - text on the line: the first line in this section that
+//                        contains it, after the previous note's line
+//                text  - the note
+//                links - (optional) [link text, url] pairs
+//
+// In summary and text, `backticks` show as code.
+// ---------------------------------------------------------------------
+
+const SECTION_COLORS = ['#82aaff', '#c3e88d', '#ffcb6b', '#f78c6c', '#c792ea', '#89ddff'];
+
+const FILES = [
+// =====================================================================
+{ path: 'index.html', lang: 'html', who: 'you add UI', you: true,
+  intro: "The web page itself. It holds the `<canvas>` that WebGL draws into, a small control panel, and an error box. At the bottom it loads two scripts: the gl-matrix math library, then `main.js`, which starts everything.",
+  sections: [
+  { from: '<!doctype html>', title: 'Page header',
+    summary: "The standard opening of an HTML page: the document type, the language, the character set, the viewport setting for phones, and the title shown on the browser tab.",
+    links: [['MDN: Basic HTML syntax', MDN + 'Learn_web_development/Core/Structuring_content/Basic_HTML_syntax']],
+    notes: [
+      { match: '<!doctype html>', text: "Tells the browser to use modern standards mode. Without it, browsers fall back to old \"quirks\" rules." },
+      { match: 'charset', text: "Lets characters such as \"—\" or \"·\" display correctly." },
+      { match: 'viewport', text: "Makes the page size itself to the screen on phones instead of pretending to be a desktop page.",
+        links: [['MDN: viewport meta element', MDN + 'Web/HTML/Guides/Viewport_meta_element']] },
+    ] },
+  { from: '<style>', title: 'Styles (CSS)',
+    summary: "The canvas fills the whole window, and the control panel and error box float on top of it.",
+    links: [['MDN: CSS position', MDN + 'Web/CSS/position']],
+    notes: [
+      { match: 'html, body', text: "The page has no margin and is exactly the window's height. `overflow: hidden` stops the page from scrolling, so the mouse wheel can zoom the camera instead." },
+      { match: '#canvas', text: "`display: block` removes the small gap below inline elements; `width/height: 100%` fills the window. `touch-action: none` stops touch screens from scrolling the page when you drag, so the drag reaches the orbit camera.",
+        links: [['MDN: touch-action', MDN + 'Web/CSS/touch-action']] },
+      { match: '#panel {', text: "`position: absolute` with `top` and `left` places the panel over the top-left corner of the canvas. The background is semi-transparent black." },
+      { match: '#error {', text: "`inset: 0` with `margin: auto` centers the box over the page. `white-space: pre-wrap` keeps the line breaks of multi-line messages such as shader compile logs." },
+    ] },
+  { from: '<body>', title: 'The canvas',
+    summary: "WebGL draws into this element. `main.js` finds it by its `id` and asks it for a WebGL2 context. Its drawing size is set in code every frame (`resizeCanvasToDisplaySize` in helpers.js).",
+    links: [['MDN: <canvas>', MDN + 'Web/HTML/Element/canvas']],
+    notes: [
+      { match: '<canvas', text: "The `id=\"canvas\"` is how `document.getElementById('canvas')` in main.js finds it." },
+    ] },
+  { from: '<div id="panel">', title: 'Control panel',
+    summary: "Ordinary HTML controls. JavaScript connects to them by their `id`: `model-select`, `reset-view` and `status`.\n\nFor your UI controls, add your own inputs here, give each one an `id`, and listen to it in main.js.",
+    links: [['MDN: native form controls', MDN + 'Learn_web_development/Extensions/Forms/Basic_native_form_controls'],
+            ['MDN: <input type="range"> (sliders)', MDN + 'Web/HTML/Element/input/range'],
+            ['MDN: <input type="color">', MDN + 'Web/HTML/Element/input/color']],
+    notes: [
+      { match: '<select id="model-select">', text: "The model dropdown. main.js reads its `value` and listens for its `change` event.",
+        links: [['MDN: <select>', MDN + 'Web/HTML/Element/select']] },
+      { match: '<option value="spot"', text: "Each option's `value` must match a key in `MODELS` in main.js. `selected` makes Spot the model shown first." },
+      { match: '<button id="reset-view"', text: "`type=\"button\"` means the button does nothing by itself; main.js gives it its job (`camera.reset()`).",
+        links: [['MDN: <button>', MDN + 'Web/HTML/Element/button']] },
+      { match: '<div id="status">', text: "Empty here. `setStatus()` in main.js fills it with \"Loading…\" and then the triangle and vertex counts." },
+      { match: 'class="hint"', text: "A reminder of the mouse and keyboard controls of the orbit camera (helpers.js)." },
+      { match: 'class="credits"', text: "Who made the models and textures. `target=\"_blank\"` opens the link in a new tab, and `rel=\"noopener\"` stops that tab from controlling this page. The README lists the same credits." },
+      { match: 'TODO (UI controls)', text: "Your light controls go here: for example sliders for light direction and intensity, and color pickers. Hook them up at the matching TODO in main.js." },
+    ] },
+  { from: '<div id="error" hidden>', title: 'Error box',
+    summary: "Hidden until something goes wrong. `showError()` in helpers.js writes the message into it and un-hides it, so errors (a missing file, a shader typo) show on the page and not only in the console.",
+    links: [['MDN: the hidden attribute', MDN + 'Web/HTML/Global_attributes/hidden']] },
+  { from: '<script src="lib/gl-matrix-min.js">', title: 'Scripts',
+    summary: "Two kinds of script. gl-matrix is a classic script: it runs at once and creates the global variable `glMatrix`. main.js is a module, which may use `import` and `export`.\n\nModules always run after classic scripts and after the page is parsed, so by then `glMatrix` and the canvas both exist.",
+    links: [['MDN: JavaScript modules', MDN + 'Web/JavaScript/Guide/Modules'], ['MDN: <script>', MDN + 'Web/HTML/Element/script']],
+    notes: [
+      { match: 'gl-matrix-min.js', text: "The vector and matrix library (version 3.4.3), copied into `lib/`. It creates the global `glMatrix`, with `glMatrix.mat4`, `glMatrix.vec3` and so on.",
+        links: [['gl-matrix documentation', 'https://glmatrix.net/docs/']] },
+      { match: 'type="module"', text: "Makes main.js an ES module. Modules only load over `http://`, not from `file://`, which is one reason you need a local web server." },
+    ] },
+  ] },
+
+// =====================================================================
+{ path: 'main.js', lang: 'js', who: 'you edit', you: true,
+  intro: "The heart of the program. `main()` runs the startup steps in order, `loadModel()` fetches a model and uploads it to the GPU, and `render()` draws one frame and asks the browser to call it again.\n\nMost of your Project 3 work goes here, at the `TODO P3-n` comments.",
+  sections: [
+  { from: "import { parseOBJ }", title: 'Imports',
+    summary: "Pulls in the functions this file uses from obj-loader.js and helpers.js, and the matrix types from gl-matrix.",
+    links: [['MDN: import', js('Statements/import')]],
+    notes: [
+      { match: "import { parseOBJ }", text: "Imports the one function obj-loader.js exports. Only exported names are visible here; the rest of that file stays private to it." },
+      { match: "from './helpers.js'", text: "The helpers used below: loading files, showing errors, shader, buffer and texture helpers, and the camera." },
+      { match: 'glMatrix', text: "Destructuring: shorthand for `const mat3 = glMatrix.mat3; const mat4 = glMatrix.mat4;`. `glMatrix` is the global created by the gl-matrix script in index.html.",
+        links: [['MDN: Destructuring', js('Operators/Destructuring_assignment')]] },
+    ] },
+  { from: 'const MODELS', title: 'Settings',
+    summary: "Constants that the rest of the file uses. Collecting them at the top makes them easy to find and change.",
+    notes: [
+      { match: 'const MODELS', text: "A lookup table: key = the dropdown option's `value`, value = the OBJ file and its texture image. To add a model, add a line here and an `<option>` in index.html." },
+      { match: 'const ATTRIB', text: "The attribute slot numbers. They must match the `layout(location = N)` numbers in basic.vert, so JavaScript and GLSL agree without looking anything up.",
+        links: [w2f('attributes', 'webgl-attributes')] },
+      { match: 'BACKGROUND_COLOR', text: "Colors in WebGL are RGBA with each channel from 0 to 1, not 0 to 255." },
+      { match: 'FALLBACK_COLOR', text: "Magenta, used when a model has no texture coordinates. It almost never appears on purpose, so it is easy to spot." },
+      { match: 'FIELD_OF_VIEW', text: "The camera's vertical viewing angle: 45 degrees, converted to radians because gl-matrix works in radians." },
+      { match: 'TIME_WRAP_SECONDS', text: "A 32-bit float has about 7 significant digits. If time grew forever, animations in the shader would get choppy after a few hours, so time wraps back to 0 every 1000 seconds. If you animate with `uTime`, plan for that jump.",
+        links: [['Wikipedia: single-precision float', 'https://en.wikipedia.org/wiki/Single-precision_floating-point_format']] },
+    ] },
+  { from: 'let gl;', title: 'Shared state',
+    summary: "Variables that several functions below need. They use `let`, not `const`, because `main()` and `loadModel()` fill them in later. Because this is a module, they are private to main.js.",
+    links: [['MDN: let', js('Statements/let')]],
+    notes: [
+      { match: 'let gl;', text: "The WebGL2 context: every WebGL call goes through it." },
+      { match: 'let program;', text: "The compiled and linked shader program (basic.vert + basic.frag)." },
+      { match: 'let uniforms;', text: "Uniform locations by name, e.g. `uniforms.uView`. Filled by `getUniforms` in `main()`." },
+      { match: 'let camera;', text: "The `OrbitCamera` from helpers.js." },
+      { match: 'let currentModel', text: "What `render()` draws: `{ vao, indexCount, texture, hasUVs, buffers }`. Replaced as a whole when a new model finishes loading." },
+      { match: 'let latestLoadId', text: "The newest \"ticket number\" handed out by `loadModel()`; see the section \"loadModel: fetch the files\"." },
+    ] },
+  { from: 'main().catch(showError);', title: 'Start the program',
+    summary: "This line runs as soon as the module loads. `main()` is an `async` function, so calling it returns a Promise at once. If anything inside `main()` throws, the Promise is rejected and `.catch(showError)` shows the message in the red error box instead of failing silently.",
+    links: [['MDN: async function', js('Statements/async_function')], ['MDN: Promise.catch', js('Global_Objects/Promise/catch')]] },
+  { from: 'async function main() {', title: 'main(): get WebGL2',
+    summary: "Finds the canvas, gets a WebGL2 context from it, and turns on the depth test.",
+    links: [w2f('how it works', 'webgl-how-it-works')],
+    notes: [
+      { match: 'async function main()', text: "`async` allows `await` inside, which main() uses to wait for files to arrive." },
+      { match: "getElementById('canvas')", text: "Finds the `<canvas id=\"canvas\">` element in index.html.",
+        links: [['MDN: getElementById()', api('Document/getElementById')]] },
+      { match: 'getWebGL2Context', text: "From helpers.js: asks the canvas for a WebGL2 context, and throws a clear error if the browser cannot provide one." },
+      { match: 'gl.enable(gl.DEPTH_TEST)', text: "Turns on the depth buffer: for each pixel, WebGL remembers how far away the nearest surface drawn so far is, and discards anything farther. Without it, whichever triangle is drawn last wins.\n\nBack-face culling stays off on purpose: the teapot has open edges around the lid and spout, and culling would make the inside of those openings disappear.",
+        links: [gl1('enable')] },
+    ] },
+  { from: 'const [vertexSource, fragmentSource]', title: 'Load and compile the shaders',
+    summary: "Step 1 of startup. Downloads both shader files at the same time, compiles them into one program, and looks up where each uniform lives.",
+    links: [w2f('shaders and GLSL', 'webgl-shaders-and-glsl'), ['MDN: Promise.all', js('Global_Objects/Promise/all')]],
+    notes: [
+      { match: 'await Promise.all', text: "`Promise.all` combines several Promises into one that resolves when all of them have (or rejects as soon as one fails). `await` pauses main() until then, without freezing the page. Both downloads run at once, which is faster than one after the other.\n\nThe result is an array in request order; `const [vertexSource, fragmentSource]` unpacks it into two names.",
+        links: [['MDN: Promise.all', js('Global_Objects/Promise/all')], ['MDN: await', js('Operators/await')]] },
+      { match: "loadText('shaders/basic.vert')", text: "From helpers.js: fetches a file and gives back its text. Shaders are plain text that the GPU driver compiles." },
+      { match: 'createProgram', text: "From helpers.js: compiles both shaders and links them into one program. A GLSL error appears in the error box with its line number." },
+      { match: 'getUniforms', text: "From helpers.js: looks up each uniform's location once, so `render()` can write `uniforms.uView` and so on. The names must match the shaders exactly." },
+      { match: 'TODO (lighting)', text: "Every uniform you add for lighting (light direction, colors, shininess…) must be listed here too, or `uniforms.yourName` will be `undefined`." },
+    ] },
+  { from: 'camera = new OrbitCamera(canvas);', title: 'Camera and first model',
+    summary: "Step 2 of startup. Creates the orbit camera, then loads the model picked in the dropdown.\n\nThe `await` here is the key to the async timing: `render()` does not start until the OBJ file and its texture image have both arrived and been uploaded. If drawing started first, the first frames would use a missing texture and the model would look black.",
+    notes: [
+      { match: 'new OrbitCamera', text: "The camera (helpers.js) listens for mouse and keyboard input on the canvas and gives `render()` a view matrix every frame." },
+      { match: "getElementById('model-select')", text: "The model dropdown from index.html." },
+      { match: 'await loadModel', text: "`modelSelect.value` is the selected option's value, e.g. `\"spot\"`. main() waits here until the model is completely ready." },
+    ] },
+  { from: "modelSelect.addEventListener('change'", title: 'Controls and render loop',
+    summary: "Steps 3 and 4 of startup. Event listeners are functions the browser calls later, when something happens. Then the render loop starts.\n\nFor your UI controls, add listeners for your own inputs here, and store their values in variables that `render()` sends to the shaders.",
+    links: [['MDN: addEventListener', api('EventTarget/addEventListener')], ['MDN: input event (for sliders)', api('Element/input_event')]],
+    notes: [
+      { match: "addEventListener('change'", text: "Runs when the user picks a different option. `() => { ... }` is an arrow function: a short way to write a function.",
+        links: [['MDN: change event', api('HTMLElement/change_event')], ['MDN: Arrow functions', js('Functions/Arrow_functions')]] },
+      { match: '.catch(showError)', text: "This load happens long after main() has finished, so the `.catch` on main() no longer covers it. Without this, a failed load would only appear in the console." },
+      { match: "getElementById('reset-view')", text: "The Reset view button puts the camera back to its starting view." },
+      { match: 'TODO (UI controls)', text: "Connect your light controls from index.html here. For a slider, listen for the `input` event, which fires while dragging." },
+      { match: 'requestAnimationFrame(render)', text: "Asks the browser to call `render` before the next screen refresh. `render` asks again at its end, which makes a loop at the display's refresh rate. It pauses when the tab is hidden.",
+        links: [['MDN: requestAnimationFrame()', api('Window/requestAnimationFrame')]] },
+    ] },
+  { from: 'async function loadModel(name) {', title: 'loadModel: fetch the files',
+    summary: "Looks up the model's files and downloads the OBJ and the texture image together.\n\nLoading takes time. If the user picks Spot, then the teapot, then Spot again quickly, three loads are in flight and may finish in any order. Each call takes a \"ticket number\"; when its files arrive, it only continues if its ticket is still the newest. So the latest pick always wins.",
+    notes: [
+      { match: 'MODELS[name]', text: "Looks up the file names for this model in the `MODELS` table." },
+      { match: 'throw new Error', text: "If the name is missing from `MODELS` (a typo in an option value), stop with an error saying where to look. The text in backticks is a template literal: `${name}` inserts the value.",
+        links: [['MDN: throw', js('Statements/throw')], ['MDN: Template literals', js('Template_literals')]] },
+      { match: '++latestLoadId', text: "Takes the next ticket number. `++x` adds 1 and gives back the new value.",
+        links: [['MDN: Increment (++)', js('Operators/Increment')]] },
+      { match: 'setStatus', text: "Shows \"Loading spot…\" in the status line." },
+      { match: 'await Promise.all', text: "Starts both downloads at once and waits for both, as in startup Step 1." },
+      { match: 'loadImage', text: "From helpers.js: gives back a decoded image, ready to upload as a texture." },
+      { match: 'if (loadId !== latestLoadId) return;', text: "A newer `loadModel()` call started while we were waiting, so this one quietly gives up." },
+    ] },
+  { from: 'const mesh = parseOBJ(objText);', title: 'loadModel: parse, upload, swap',
+    summary: "Turns the OBJ text into arrays, copies them to the GPU, and only then swaps the new model in. The old model is drawn until the new one is completely ready, so there is never a blank or half-loaded frame.",
+    notes: [
+      { match: 'parseOBJ', text: "From obj-loader.js: turns the OBJ text into typed arrays (positions, normals, UVs, indices)." },
+      { match: 'uploadModel', text: "Copies the arrays and the image into GPU memory (the next section)." },
+      { match: 'deleteModel', text: "Frees the old model's GPU memory before replacing it." },
+      { match: 'currentModel = newModel', text: "From the next frame on, `render()` draws the new model." },
+      { match: 'camera.reset()', text: "Puts the camera back to its starting view for the new model." },
+      { match: 'const triangles', text: "Every triangle uses 3 indices, hence the division by 3." },
+      { match: 'const vertices', text: "Every vertex has 3 position numbers (x, y, z), hence the division by 3." },
+      { match: 'toLocaleString', text: "Adds thousands separators, e.g. 5,856.",
+        links: [['MDN: toLocaleString()', js('Global_Objects/Number/toLocaleString')]] },
+    ] },
+  { from: 'function uploadModel(mesh, image) {', title: 'uploadModel: copy to the GPU',
+    summary: "Creates a vertex array object (VAO), one buffer per attribute plus an index buffer, and a texture.\n\nA VAO records which buffer feeds which attribute, and which index buffer to use. While it is bound, every attribute setup is recorded into it. At draw time, `gl.bindVertexArray(vao)` restores all of that in one call.",
+    links: [w2f('how it works (VAOs)', 'webgl-how-it-works'), w2f('indexed vertices', 'webgl-indexed-vertices')],
+    notes: [
+      { match: 'gl.createVertexArray()', text: "Creates an empty VAO (a WebGL2 feature).", links: [gl2('createVertexArray')] },
+      { match: 'gl.bindVertexArray(vao)', text: "Makes this VAO the current one. WebGL works like a state machine: calls act on whatever is currently bound.",
+        links: [gl2('bindVertexArray')] },
+      { match: 'ATTRIB.position', text: "From helpers.js: copies the positions to the GPU and connects them to attribute slot 0, with 3 numbers (x, y, z) per vertex." },
+      { match: 'ATTRIB.normal', text: "The normals, to slot 1, 3 numbers per vertex. Not used by the starter shaders yet: they are ready for lighting." },
+      { match: 'ATTRIB.texCoord', text: "The texture coordinates (u, v), to slot 2, 2 numbers per vertex." },
+      { match: 'createIndexBuffer', text: "The list of which vertices make each triangle. Must be created while the VAO is bound, because the VAO remembers it." },
+      { match: 'gl.bindVertexArray(null)', text: "Unbinds the VAO, so later calls cannot change it by accident." },
+      { match: 'return {', text: "Bundles everything needed to draw and to clean up later. `vao,` is shorthand for `vao: vao,`.",
+        links: [['MDN: Object initializer', js('Operators/Object_initializer')]] },
+      { match: 'indexCount', text: "How many indices `gl.drawElements` should read: 3 per triangle." },
+      { match: 'createTexture', text: "From helpers.js: uploads the image as a texture with mipmaps." },
+      { match: 'hasUVs', text: "False if the OBJ file had no texture coordinates; the shader then uses the fallback color." },
+    ] },
+  { from: 'function deleteModel(model) {', title: 'Cleanup and status',
+    summary: "JavaScript's garbage collector frees ordinary objects, but GPU memory for buffers and textures is best freed by hand. Without `deleteModel`, switching models back and forth would keep using more GPU memory.",
+    links: [gl1('deleteBuffer'), gl1('deleteTexture'), gl2('deleteVertexArray')],
+    notes: [
+      { match: 'forEach', text: "Calls `gl.deleteBuffer` on each of the four buffers.", links: [['MDN: Array.forEach', js('Global_Objects/Array/forEach')]] },
+      { match: 'function setStatus', text: "Puts a message in the status line. `textContent` sets plain text; it never interprets HTML.",
+        links: [['MDN: textContent', api('Node/textContent')]] },
+    ] },
+  { from: 'function render(timeMs) {', title: 'render: clear the screen',
+    summary: "The browser calls `render()` once per screen refresh (usually 60 times a second) and passes the time in milliseconds since the page loaded. Each frame starts by sizing the canvas and clearing it.",
+    links: [w2f('resizing the canvas', 'webgl-resizing-the-canvas')],
+    notes: [
+      { match: 'resizeCanvasToDisplaySize', text: "From helpers.js: if the window was resized, resizes the canvas's drawing buffer to match." },
+      { match: 'gl.viewport', text: "Maps clip space (−1 to +1) to the canvas's pixels; (0, 0) is the bottom-left corner.", links: [gl1('viewport')] },
+      { match: 'gl.clearColor', text: "Sets the color that `gl.clear` fills with. `...BACKGROUND_COLOR` spreads the array into four separate arguments.",
+        links: [gl1('clearColor'), ['MDN: Spread syntax', js('Operators/Spread_syntax')]] },
+      { match: 'gl.clear(', text: "Clears the color buffer and the depth buffer in one call (the two flags are combined with bitwise OR). Forgetting the depth bit leaves last frame's depths behind, and the model vanishes after the first frame.",
+        links: [gl1('clear')] },
+    ] },
+  { from: 'const model = mat4.create();', title: 'render: matrices',
+    summary: "The standard chain: model (object space → world space), view (world → camera), projection (camera → clip space, which adds perspective). The normal matrix transforms normals into world space for lighting.\n\ngl-matrix functions write their result into the first argument (`out`) and also return it, which is why `mat4.create()` is passed in.",
+    links: [w2f('3D perspective', 'webgl-3d-perspective'), w2f('3D cameras', 'webgl-3d-camera')],
+    notes: [
+      { match: 'const model', text: "An identity matrix: the loader already centered the model and scaled it to fit in [−1, 1], so no further transform is needed yet.",
+        links: [glm('mat4', 'create')] },
+      { match: 'getViewMatrix', text: "The orbit camera's current view, built with `mat4.lookAt` (helpers.js)." },
+      { match: 'const aspect', text: "Width / height. Without it the model would look stretched whenever the window is not square." },
+      { match: 'mat4.perspective', text: "Vertical field of view in radians, aspect ratio, and the near and far clipping distances (0.05 and 100). Anything closer than near or farther than far is not drawn.",
+        links: [glm('mat4', 'perspective')] },
+      { match: 'normalFromMat4', text: "The inverse transpose of the model matrix's upper 3×3. Under a non-uniform scale (say, stretching x by 2), normals transformed by the model matrix would tilt off the surface; the inverse transpose keeps them perpendicular.",
+        links: [glm('mat3', 'normalFromMat4'), w2f('directional lighting', 'webgl-3d-lighting-directional')] },
+    ] },
+  { from: 'gl.useProgram(program);', title: 'render: uniforms',
+    summary: "Uniforms are values that stay the same for every vertex and pixel of one draw call. The function name tells the type: `Matrix4fv` = a 4×4 float matrix from an array, `1f` = one float.",
+    links: [w2f('shaders and GLSL (uniforms)', 'webgl-shaders-and-glsl')],
+    notes: [
+      { match: 'gl.useProgram', text: "Selects the shader program that the following uniform calls and draw call use.", links: [gl1('useProgram')] },
+      { match: 'uniforms.uModel', text: "Sets a `mat4` uniform. The middle argument (transpose) must be `false` in WebGL; gl-matrix already stores matrices in the column-major order GLSL expects.",
+        links: [gl2('uniformMatrix')] },
+      { match: 'uniforms.uView', text: "The view matrix, from the camera." },
+      { match: 'uniforms.uProjection', text: "The perspective projection matrix." },
+      { match: 'uniformMatrix3fv', text: "The normal matrix is a `mat3`, hence `Matrix3fv`." },
+      { match: 'uTime', text: "Time in seconds (milliseconds / 1000), wrapped with `%` (remainder) into 0 to 1000.",
+        links: [['MDN: Remainder (%)', js('Operators/Remainder')], gl1('uniform')] },
+    ] },
+  { from: 'gl.activeTexture(gl.TEXTURE0);', title: 'render: texture',
+    summary: "Shaders read textures through numbered texture units. This puts the model's texture in unit 0, tells the shader's `sampler2D` to read from unit 0, and tells it whether the model has texture coordinates.",
+    links: [w2f('textures', 'webgl-3d-textures')],
+    notes: [
+      { match: 'gl.activeTexture', text: "Picks texture unit 0; the next `bindTexture` puts a texture into that unit.", links: [gl1('activeTexture')] },
+      { match: 'gl.bindTexture', text: "Puts this model's texture into unit 0.", links: [gl1('bindTexture')] },
+      { match: 'uniforms.uTexture', text: "A `sampler2D` uniform is set with an integer: the unit number to read from, not the texture itself." },
+      { match: 'uHasTexture', text: "GLSL `bool` uniforms are set with `uniform1i`: 1 for true, 0 for false. `a ? b : c` is the conditional operator.",
+        links: [['MDN: Conditional operator', js('Operators/Conditional_operator')]] },
+      { match: 'uFallbackColor', text: "Sets a `vec3` from an array of 3 numbers. You will use `uniform3fv` for light directions and colors too." },
+    ] },
+  { from: 'TODO (lighting): send light', title: 'Your uniforms go here',
+    summary: "Lighting: send your light and material values every frame, for example `gl.uniform3fv(uniforms.uLightDir, lightDir)`. Specular lighting also needs the camera position: `camera.getPosition()`.\n\nArtistic part: anything that changes over time is computed here from `timeMs`, or in the shader from `uTime`." },
+  { from: 'gl.bindVertexArray(currentModel.vao);', title: 'render: draw',
+    summary: "Binds the model's VAO, which brings back all its buffers and attribute settings, then draws. Everything set above (program, uniforms, texture) is used by this one call. Finally `render` asks for the next frame, which keeps the loop going.",
+    links: [w2f('drawing multiple things', 'webgl-drawing-multiple-things')],
+    notes: [
+      { match: 'gl.drawElements', text: "Draws `indexCount` indices as triangles (every 3 make one), starting at byte 0 of the index buffer. `gl.UNSIGNED_INT` matches the loader's `Uint32Array`; 32-bit indices are always available in WebGL2.",
+        links: [gl1('drawElements')] },
+      { match: 'gl.bindVertexArray(null)', text: "Unbinds the VAO so nothing changes it by accident." },
+      { match: 'requestAnimationFrame', text: "Schedules the next call to `render`.", links: [['MDN: requestAnimationFrame()', api('Window/requestAnimationFrame')]] },
+    ] },
+  ] },
+
+// =====================================================================
+{ path: 'shaders/basic.vert', lang: 'glsl', who: 'you edit', you: true,
+  intro: "The vertex shader runs on the GPU once per vertex. Its job is to say where the vertex lands on screen (`gl_Position`) and to pass data along to the fragment shader.",
+  sections: [
+  { from: '#version 300 es', title: 'Version',
+    summary: "Must be the very first line, with nothing before it, not even a blank line. It selects GLSL ES 3.00, the WebGL2 shading language: `in`/`out` instead of `attribute`/`varying`, and `texture()` instead of `texture2D()`.",
+    links: [w2f('WebGL1 to WebGL2', 'webgl1-to-webgl2'), SPEC('§3.4')] },
+  { from: 'layout(location = 0)', title: 'Attributes (inputs)',
+    summary: "Per-vertex inputs, filled from the buffers set up in `uploadModel`. Each run of the shader gets one vertex's values.\n\nNaming convention: `a` for attributes, `u` for uniforms, `v` for values passed on to the fragment shader.",
+    links: [w2f('attributes', 'webgl-attributes')],
+    notes: [
+      { match: 'aPosition', text: "`layout(location = 0)` fixes the slot number, so main.js can use `ATTRIB.position = 0` directly. `in` marks an input; `vec3` is 3 floats. This is the vertex position in object space.",
+        links: [SPEC('§4.3.8 (layout qualifiers)')] },
+      { match: 'aNormal', text: "The vertex normal (slot 1): a unit vector perpendicular to the surface, for lighting." },
+      { match: 'aTexCoord', text: "The texture coordinate (u, v) in slot 2. `vec2` is 2 floats." },
+    ] },
+  { from: 'uniform mat4 uModel;', title: 'Uniforms: matrices',
+    summary: "The same for every vertex in a draw call: the matrices computed in `render()`. `mat4` is a 4×4 matrix and `matrix * vector` applies it.",
+    links: [w2f('3D cameras', 'webgl-3d-camera'), SPEC('§5.10 (matrix operations)')],
+    notes: [
+      { match: 'uModel', text: "Object space → world space. The identity for now, since the loader already centered and scaled the model." },
+      { match: 'uView', text: "World space → camera (view) space. Comes from the orbit camera." },
+      { match: 'uProjection', text: "View space → clip space. Adds perspective: farther things look smaller." },
+      { match: 'uNormalMatrix', text: "Transforms normals into world space: the inverse transpose of `uModel`'s upper 3×3, so normals stay perpendicular to the surface." },
+    ] },
+  { from: 'out vec2 vTexCoord;', title: 'Outputs',
+    summary: "Values written to an `out` variable are interpolated across the triangle. Each fragment receives the blend for its position, through the `in` variable with the same name in basic.frag.",
+    links: [w2f('how it works (varyings)', 'webgl-how-it-works')],
+    notes: [
+      { match: 'vTexCoord', text: "Used by the fragment shader to look up the texture." },
+      { match: 'vWorldNormal', text: "Not used yet: ready for your lighting." },
+      { match: 'vWorldPosition', text: "Not used yet: ready for lighting (for example the direction to a point light, or to the camera)." },
+    ] },
+  { from: 'void main() {', title: 'main(): once per vertex',
+    summary: "Transforms the vertex into world space, passes the texture coordinate, normal and world position along, and writes the clip-space position.",
+    notes: [
+      { match: 'vec4 worldPosition', text: "`vec4(aPosition, 1.0)` turns the point into homogeneous coordinates. `w = 1` means \"a point\", so the matrix's translation applies (a direction would use `w = 0`).",
+        links: [['Wikipedia: homogeneous coordinates', 'https://en.wikipedia.org/wiki/Homogeneous_coordinates']] },
+      { match: 'vTexCoord = aTexCoord', text: "Passes the texture coordinate through unchanged." },
+      { match: 'vWorldNormal = ', text: "Uses the normal matrix, not `uModel`, so normals stay perpendicular. The result may not be unit length, so normalize before lighting.",
+        links: [w2f('directional lighting', 'webgl-3d-lighting-directional')] },
+      { match: 'vWorldPosition = ', text: "`.xyz` picks the first three components of a vec4 (a \"swizzle\").", links: [SPEC('§5.5 (vector components)')] },
+      { match: 'gl_Position', text: "The built-in output every vertex shader must write: the position in clip space. Read the product right to left: world → view → clip. The GPU then divides by `w` (the perspective divide) and maps the result to the viewport.",
+        links: [glsl('gl_Position')] },
+    ] },
+  ] },
+
+// =====================================================================
+{ path: 'shaders/basic.frag', lang: 'glsl', who: 'you edit', you: true,
+  intro: "The fragment shader runs once per pixel a triangle covers and decides that pixel's color. Right now it only looks up the texture, with no lighting at all. Your lighting, texturing and material work goes here.",
+  sections: [
+  { from: '#version 300 es', title: 'Version and precision',
+    summary: "The same `#version 300 es` first line as the vertex shader. Fragment shaders have no default float precision, so one must be declared.",
+    links: [SPEC('§4.5 (precision)')],
+    notes: [
+      { match: 'precision highp float', text: "`highp` is 32-bit float precision, which is what you want for lighting math." },
+    ] },
+  { from: 'in vec2 vTexCoord;', title: 'Inputs from the vertex shader',
+    summary: "Match the `out` variables of basic.vert by name and type. Each fragment gets values blended from the triangle's three corners.",
+    notes: [
+      { match: 'vWorldNormal', text: "Blending unit-length normals gives vectors shorter than 1, and lighting formulas assume unit length: call `normalize(vWorldNormal)` before using it.",
+        links: [glsl('normalize')] },
+      { match: 'vWorldPosition', text: "The surface point's position in world space, for lighting." },
+    ] },
+  { from: 'uniform sampler2D uTexture;', title: 'Uniforms',
+    summary: "The texture to read, whether the model has texture coordinates, the fallback color, and the time.",
+    notes: [
+      { match: 'sampler2D', text: "A handle to a 2D texture. Its value is the texture unit number set with `gl.uniform1i(uniforms.uTexture, 0)` in main.js.",
+        links: [SPEC('§4.1.7 (samplers)')] },
+      { match: 'uHasTexture', text: "False if the model has no texture coordinates." },
+      { match: 'uFallbackColor', text: "The color used when `uHasTexture` is false: magenta." },
+      { match: 'uTime', text: "Seconds since the page loaded; wraps around every 1000 s (see `TIME_WRAP_SECONDS` in main.js). Ready if you want anything to change over time." },
+    ] },
+  { from: 'out vec4 fragColor;', title: 'Output',
+    summary: "Whatever is written here becomes the pixel's color (RGBA, each 0 to 1). In GLSL ES 3.00 you declare your own output; the name is up to you. WebGL1 used the built-in `gl_FragColor`.",
+    links: [w2f('WebGL1 to WebGL2', 'webgl1-to-webgl2')] },
+  { from: 'void main() {', title: 'main(): once per fragment',
+    summary: "Picks the base color (from the texture, or the fallback), and writes it out. Your lighting, texturing and material code goes between those two lines.",
+    links: [w2f('point lighting', 'webgl-3d-lighting-point')],
+    notes: [
+      { match: 'vec3 baseColor', text: "`texture(uTexture, vTexCoord)` reads the texture at this fragment's texture coordinate and returns a vec4 (RGBA); `.rgb` keeps red, green and blue. `condition ? a : b` works as in JavaScript.",
+        links: [glsl('texture')] },
+      { match: 'TODO (lighting, texturing', text: "Your lighting, texturing and material code goes here. A typical start: treat `baseColor` as the surface's diffuse color, and compute lighting with `normalize(vWorldNormal)` and `vWorldPosition`. Material settings (such as shininess) arrive as uniforms you add." },
+      { match: 'fragColor =', text: "Builds an RGBA color from the RGB base color, with alpha 1 (fully opaque)." },
+    ] },
+  ] },
+
+// =====================================================================
+{ path: 'helpers.js', lang: 'js', who: 'provided', you: false,
+  intro: "Small utilities that main.js uses, so main.js can stay short: loading files, showing errors, compiling shaders, creating buffers and textures, and the orbit camera. You should not need to change it.",
+  sections: [
+  { from: 'const { mat4, vec3 } = glMatrix;', title: 'gl-matrix',
+    summary: "Pulls `mat4` and `vec3` out of the global `glMatrix`, which exists by the time any module runs (see the script tags in index.html)." },
+  { from: 'export async function loadText(url) {', title: 'loadText',
+    summary: "Downloads a file and returns its text. Two things can go wrong, and each gets its own message: the request cannot be made at all (usually because the page was opened as `file://`), or the server answers with an error such as 404 (a wrong file name).",
+    links: [['MDN: Using the Fetch API', api('Fetch_API/Using_Fetch')]],
+    notes: [
+      { match: 'export async function', text: "`export` lets other modules import it; `async` makes it return a Promise and allows `await` inside.",
+        links: [['MDN: export', js('Statements/export')]] },
+      { match: 'await fetch(url)', text: "Starts an HTTP request. It only fails for network-level problems; a 404 still \"succeeds\", which is why `response.ok` is checked below.",
+        links: [['MDN: fetch()', api('Window/fetch')], ['MDN: try...catch', js('Statements/try...catch')]] },
+      { match: 'throw new Error', text: "Replaces the browser's vague error with one that says what to do." },
+      { match: 'response.ok', text: "True for HTTP status codes 200 to 299.", links: [['MDN: Response.ok', api('Response/ok')]] },
+      { match: 'response.text()', text: "Reads the body as a string. It is also a Promise; the caller's `await` waits for it.",
+        links: [['MDN: Response.text()', api('Response/text')]] },
+    ] },
+  { from: 'export function loadImage(url) {', title: 'loadImage',
+    summary: "An image loads in the background and reports back through callbacks, not a Promise. Wrapping the callbacks in `new Promise` lets main.js `await` an image just like a text file.",
+    links: [['MDN: Promise() constructor', js('Global_Objects/Promise/Promise')]],
+    notes: [
+      { match: 'new Promise', text: "`resolve` and `reject` are functions that finish the Promise: with a value, or with an error." },
+      { match: 'new Image()', text: "Creates an `<img>` element in memory, not on the page.", links: [['MDN: Image()', api('HTMLImageElement/Image')]] },
+      { match: 'image.onload', text: "Called when the image has downloaded and decoded: the Promise resolves with it." },
+      { match: 'image.onerror', text: "Called if the image cannot be loaded: the Promise rejects with an error naming the file." },
+      { match: 'image.src = url', text: "Setting `src` starts the download. The handlers are attached first, so even a very fast (cached) load cannot finish before anyone is listening." },
+    ] },
+  { from: 'export function showError(error) {', title: 'showError',
+    summary: "Logs the full error (with its stack trace) to the console and shows its message in the `#error` box on the page.",
+    notes: [
+      { match: 'console.error', text: "The console has more detail, including which line threw.", links: [['MDN: console.error()', api('console/error_static')]] },
+      { match: 'if (box)', text: "Only if the page has an error box, so this works on other pages too." },
+      { match: 'instanceof Error', text: "Anything can be thrown. An `Error` has a `message`; anything else is converted with `String()`.",
+        links: [['MDN: instanceof', js('Operators/instanceof')]] },
+      { match: 'box.hidden = false', text: "Shows the box, which index.html starts out hidden." },
+    ] },
+  { from: 'export function getWebGL2Context(canvas) {', title: 'getWebGL2Context',
+    summary: "Asks the canvas for a WebGL2 context. `getContext` returns `null` if WebGL2 is unavailable (an old browser, a disabled GPU), so that becomes a clear error.",
+    links: [['MDN: getContext()', api('HTMLCanvasElement/getContext')], w2f('fundamentals', 'webgl-fundamentals')] },
+  { from: 'export function resizeCanvasToDisplaySize(canvas) {', title: 'resizeCanvasToDisplaySize',
+    summary: "A canvas has two sizes: how big it looks on the page (CSS pixels, `clientWidth`) and how many pixels it draws (`width` and `height`). This sets the second from the first, times the screen's pixel density, so the image stays sharp on high-DPI screens. Called once per frame before drawing.",
+    links: [w2f('resizing the canvas', 'webgl-resizing-the-canvas')],
+    notes: [
+      { match: 'devicePixelRatio', text: "Device pixels per CSS pixel: 2 on most laptop \"retina\" screens.", links: [['MDN: devicePixelRatio', api('Window/devicePixelRatio')]] },
+      { match: 'if (canvas.width', text: "Setting `width` clears the canvas, so it only happens when the size actually changed." },
+    ] },
+  { from: 'export function createProgram(gl, vertexSource, fragmentSource) {', title: 'createProgram',
+    summary: "Compiles a vertex and a fragment shader and links them into one program. Linking checks that the two fit together; for example, every `in` of the fragment shader needs a matching `out` in the vertex shader.",
+    links: [w2f('fundamentals', 'webgl-fundamentals'), gl1('linkProgram')],
+    notes: [
+      { match: 'gl.createProgram()', text: "An empty program object.", links: [gl1('createProgram')] },
+      { match: 'gl.attachShader(program, vs)', text: "Adds the compiled shaders. A program needs exactly one vertex and one fragment shader.", links: [gl1('attachShader')] },
+      { match: 'gl.deleteShader(vs)', text: "The program keeps what it needs. Deleting only marks the shader objects for deletion; they are freed together with the program.",
+        links: [gl1('deleteShader')] },
+      { match: 'LINK_STATUS', text: "WebGL does not throw on shader errors; you have to ask. If linking failed, `getProgramInfoLog` gives the reason as text.",
+        links: [gl1('getProgramParameter'), gl1('getProgramInfoLog')] },
+    ] },
+  { from: 'function compileShader(gl, type, source, label) {', title: 'compileShader',
+    summary: "Creates a shader object, gives it the GLSL source and compiles it. On failure, the log holds the compiler's message with a line number, such as `ERROR: 0:21: 'normalise' : no matching overloaded function found`, and the label says which file it is in.",
+    links: [gl1('createShader'), gl1('shaderSource'), gl1('compileShader'), gl1('getShaderInfoLog')] },
+  { from: 'export function getUniforms(gl, program, names) {', title: 'getUniforms',
+    summary: "Builds an object that maps each uniform name to its location: `getUniforms(gl, program, ['uView', ...])` returns `{ uView: location, ... }`.\n\nA trap to know about: a uniform the shader declares but never uses is removed by the GLSL compiler, so its location is `null`, and setting it does nothing, without any error. If a value seems to have no effect, check that the shader actually uses it.",
+    links: [gl1('getUniformLocation')],
+    notes: [
+      { match: 'for (const name of names)', text: "Loops over the items of an array.", links: [['MDN: for...of', js('Statements/for...of')]] },
+    ] },
+  { from: 'export function createAttributeBuffer(gl, location, data, componentsPerVertex) {', title: 'createAttributeBuffer',
+    summary: "The four standard steps for one vertex attribute: create a buffer, bind it, copy the data into it, and describe to the currently bound VAO how the vertex shader should read it.\n\n`location` matches `layout(location = N)` in the vertex shader; `componentsPerVertex` is 3 for a vec3, 2 for a vec2.",
+    links: [w2f('attributes', 'webgl-attributes')],
+    notes: [
+      { match: 'gl.bindBuffer', text: "Makes this the current vertex-data buffer; the next calls act on it.", links: [gl1('bindBuffer')] },
+      { match: 'gl.bufferData', text: "Copies the typed array into GPU memory. `STATIC_DRAW` hints that the data is uploaded once and drawn many times.", links: [gl1('bufferData')] },
+      { match: 'enableVertexAttribArray', text: "Switches the attribute on so it reads from a buffer. A disabled attribute uses one constant value for every vertex.",
+        links: [gl1('enableVertexAttribArray')] },
+      { match: 'vertexAttribPointer', text: "Where the attribute's data is: the current buffer, `componentsPerVertex` floats per vertex, not normalized, tightly packed (stride 0), starting at byte 0. This is the call the VAO records.",
+        links: [gl1('vertexAttribPointer')] },
+    ] },
+  { from: 'export function createIndexBuffer(gl, indices) {', title: 'createIndexBuffer',
+    summary: "Same as an attribute buffer, but bound to `ELEMENT_ARRAY_BUFFER`. That binding is stored in the current VAO, which is why this must be called while the VAO is bound.",
+    links: [gl1('bindBuffer'), w2f('indexed vertices', 'webgl-indexed-vertices')] },
+  { from: 'export function createTexture(gl, image) {', title: 'createTexture',
+    summary: "Creates a texture, uploads the image, builds mipmaps, and sets how the texture is filtered and wrapped.",
+    links: [w2f('textures', 'webgl-3d-textures'), gl1('texParameter')],
+    notes: [
+      { match: 'gl.texImage2D', text: "Uploads the image into mip level 0 as 8-bit RGBA. The image's first row (its top) becomes v = 0, which is why the OBJ loader flips v.",
+        links: [gl1('texImage2D')] },
+      { match: 'generateMipmap', text: "Makes smaller, pre-filtered copies of the texture (½, ¼, … size). When the model is far away the GPU reads a small copy, which avoids shimmering.",
+        links: [gl1('generateMipmap')] },
+      { match: 'TEXTURE_MIN_FILTER', text: "When the texture is shrunk: blend neighboring pixels and the two nearest mip levels (\"trilinear\"), the smoothest built-in choice." },
+      { match: 'TEXTURE_MAG_FILTER', text: "When the texture is enlarged: blend the 4 nearest pixels." },
+      { match: 'TEXTURE_WRAP_S', text: "Coordinates outside 0 to 1 wrap around, tiling the image. This matters for the teapot, whose texture coordinates go past 1. S and T are the texture's u and v axes." },
+    ] },
+  { from: 'const DEFAULT_VIEW', title: 'Orbit camera: settings',
+    summary: "The camera always looks at a `target` point and sits on a sphere around it. Its position is two angles and a distance (spherical coordinates): the azimuth around the vertical axis, the elevation above the horizontal plane, and the distance from the target.\n\nControls: left-drag orbits, right- or Shift-drag pans, the wheel zooms, R or `reset()` goes back to the start.",
+    links: [['Wikipedia: spherical coordinates', 'https://en.wikipedia.org/wiki/Spherical_coordinate_system']],
+    notes: [
+      { match: 'DEFAULT_VIEW', text: "The starting view. Angles are in radians." },
+      { match: 'MIN_DISTANCE', text: "How close you can zoom in. The model fits in [−1, 1], so closer than about 1.2 would put the camera inside it." },
+      { match: 'MAX_ELEVATION', text: "Stops just short of straight up or down. There, the \"up\" direction `[0, 1, 0]` would be parallel to the viewing direction, and `lookAt` could not tell which way is up." },
+    ] },
+  { from: 'export class OrbitCamera {', title: 'Orbit camera: position and view',
+    summary: "A `class` groups data (`this.azimuth`, …) with the methods that use it. The `constructor` runs on `new OrbitCamera(canvas)`: it sets the starting view and starts listening for input.",
+    links: [['MDN: Classes', js('Classes')]],
+    notes: [
+      { match: 'reset() {', text: "Back to the starting view: target at the origin, default angles and distance." },
+      { match: 'getPosition(', text: "Spherical to Cartesian: x = d·cos(el)·sin(az), y = d·sin(el), z = d·cos(el)·cos(az), then offset by the target. Useful later for specular lighting.\n\n`out = vec3.create()` is a default parameter: callers may pass a vector to fill in, or get a new one.",
+        links: [['MDN: Default parameters', js('Functions/Default_parameters')]] },
+      { match: 'getViewMatrix(', text: "`mat4.lookAt(out, eye, center, up)` builds the view matrix for a camera at `eye` looking at `center`, with +y as up.",
+        links: [glm('mat4', 'lookAt'), w2f('3D cameras', 'webgl-3d-camera')] },
+    ] },
+  { from: '_attachEvents() {', title: 'Orbit camera: input',
+    summary: "Listens for pointer, wheel and key events. The leading underscore is a convention for \"internal, not meant to be called from outside\". `dragMode`, `lastX` and `lastY` are shared by the handlers (closures).",
+    links: [['MDN: Pointer events', api('Pointer_events')], ['MDN: Closures', MDN + 'Web/JavaScript/Guide/Closures']],
+    notes: [
+      { match: 'contextmenu', text: "Right-click normally opens a menu; cancelling it allows right-drag to pan.", links: [['MDN: contextmenu event', api('Element/contextmenu_event')]] },
+      { match: 'pointerdown', text: "Pointer events cover mouse, pen and touch with one API." },
+      { match: "dragMode = (", text: "Right button (2) or Shift means pan; anything else means orbit.", links: [['MDN: MouseEvent.button', api('MouseEvent/button')]] },
+      { match: 'setPointerCapture', text: "Keeps sending this pointer's events to the canvas even when it leaves the canvas, so a drag does not get stuck at the edge.",
+        links: [['MDN: setPointerCapture()', api('Element/setPointerCapture')]] },
+      { match: 'pointermove', text: "Each move computes how many pixels the pointer moved since the last event (`dx`, `dy`) and turns that into rotation or panning." },
+      { match: 'const endDrag', text: "A drag ends on `pointerup`, or on `pointercancel` when the browser takes over the pointer (for example for a system gesture)." },
+      { match: "'wheel'", text: "Zooming multiplies the distance by `exp(deltaY · 0.001)`, so each wheel step changes it by the same percentage, which feels even near and far. Then the distance is clamped to the limits.",
+        links: [['MDN: wheel event', api('Element/wheel_event')]] },
+      { match: 'passive: false', text: "Browsers assume wheel listeners will not cancel scrolling unless told otherwise. This is what lets `e.preventDefault()` stop the page from scrolling.",
+        links: [['MDN: addEventListener options', api('EventTarget/addEventListener')]] },
+      { match: "'keydown'", text: "On the whole window, so the canvas does not need keyboard focus.", links: [['MDN: keydown event', api('Element/keydown_event')]] },
+      { match: 'instanceof HTMLInputElement', text: "Ignore keys while the user is typing in an input or dropdown, so typing \"r\" there does not reset the camera." },
+    ] },
+  { from: '_orbit(dx, dy) {', title: 'Orbit camera: orbit',
+    summary: "Turns pixels dragged into angle changes: horizontal drag changes the azimuth and vertical drag changes the elevation, 0.01 radians per pixel.",
+    notes: [
+      { match: 'Math.min(MAX_ELEVATION', text: "`Math.min(MAX, Math.max(-MAX, x))` clamps x into the range [−MAX, MAX]." },
+    ] },
+  { from: '_pan(dx, dy) {', title: 'Orbit camera: pan',
+    summary: "Moves the target within the plane facing the camera, so the view slides parallel to the screen. Scaling by the distance makes panning feel the same whether zoomed in or out.",
+    links: [glm('vec3', 'cross'), glm('vec3', 'scaleAndAdd')],
+    notes: [
+      { match: 'const forward', text: "The direction from the eye to the target, made unit length." },
+      { match: 'const right', text: "forward × world-up: points to the right on screen." },
+      { match: 'const up', text: "right × forward: points up on screen." },
+      { match: 'unitsPerPixel', text: "How far one pixel of drag moves the target; proportional to the distance." },
+    ] },
+  ] },
+
+// =====================================================================
+{ path: 'obj-loader.js', lang: 'js', who: 'provided', you: false,
+  intro: "Turns the text of a Wavefront `.obj` file into flat typed arrays that WebGL can draw: `positions`, `normals`, `uvs` (Float32Array), `indices` (Uint32Array) and `hasUVs`.\n\nSupported: `v`, `vt`, `vn` and `f` lines, faces with any number of corners. Ignored: groups, materials, comments. Not supported: negative (relative) indices, which give a clear error.",
+  sections: [
+  { from: 'export function parseOBJ(text) {', title: 'Step 1: the raw lists',
+    summary: "`parseOBJ` is the one exported function. It starts with four lists that mirror the file exactly. Each face corner refers into the first three lists by number.",
+    links: [['Wikipedia: Wavefront OBJ format', 'https://en.wikipedia.org/wiki/Wavefront_.obj_file'], w2f('loading .obj files', 'webgl-load-obj')],
+    notes: [
+      { match: 'filePositions', text: "One `[x, y, z]` per `v` line." },
+      { match: 'fileUVs', text: "One `[u, v]` per `vt` line." },
+      { match: 'fileNormals', text: "One `[x, y, z]` per `vn` line." },
+      { match: 'faces', text: "Each face is a list of corners `{v, vt, vn}`: 0-based indices, with −1 for a missing one." },
+    ] },
+  { from: 'const lines = text.split', title: 'Step 1: read each line',
+    summary: "Goes through the file line by line. Each line starts with a keyword: `v` (position), `vt` (texture coordinate), `vn` (normal) or `f` (face). Every other keyword (`g`, `o`, `s`, `mtllib`, `usemtl`, …) is ignored.",
+    notes: [
+      { match: 'text.split', text: "Splitting on the regular expression `\\r?\\n` handles both Windows line endings (`\\r\\n`, like teapot.obj) and Unix ones (`\\n`).",
+        links: [['MDN: String.split()', js('Global_Objects/String/split')]] },
+      { match: "if (line === ''", text: "Skips blank lines and `#` comments. `continue` jumps to the next loop iteration.", links: [['MDN: continue', js('Statements/continue')]] },
+      { match: 'line.split', text: "Splits on one or more spaces or tabs, giving the keyword and its values." },
+      { match: "keyword === 'v'", text: "`+parts[1]` converts a string such as `\"1.5\"` to a number.", links: [['MDN: Unary plus', js('Operators/Unary_plus')]] },
+      { match: "keyword === 'vt'", text: "Some exporters write a third texture coordinate (w); only u and v are needed." },
+      { match: "keyword === 'f'", text: "`slice(1)` drops the `f`; `map` turns each corner such as `\"12/40/7\"` into `{v, vt, vn}` with `parseCorner`. Line numbers count from 1 for error messages.",
+        links: [['MDN: Array.map()', js('Global_Objects/Array/map')]] },
+    ] },
+  { from: 'const triangles = [];', title: 'Step 2: split faces into triangles',
+    summary: "WebGL draws only triangles, but OBJ faces can have 4 or more corners (the teapot uses quads). \"Fan triangulation\": a face with corners 0, 1, 2, 3, 4 becomes triangles (0,1,2), (0,2,3), (0,3,4). This is correct for convex faces, which is what modeling tools export.",
+    links: [['Wikipedia: fan triangulation', 'https://en.wikipedia.org/wiki/Fan_triangulation']] },
+  { from: 'const needsComputedNormals', title: 'Step 3: normals and UVs',
+    summary: "Spot has no `vn` lines at all, so the loader computes a smooth normal for each file position: the sum of the normals of every triangle that touches it, normalized.\n\nNormals are computed per position, not per WebGL vertex, on purpose: one position can become several WebGL vertices at texture seams (Step 4), and they must share one normal or the seam would show in the lighting.",
+    notes: [
+      { match: 'needsComputedNormals', text: "True if any triangle has any corner without a normal (`vn` is −1).", links: [['MDN: Array.some()', js('Global_Objects/Array/some')]] },
+      { match: 'computeSmoothNormals', text: "Only computed when needed; `cond ? a : b` picks the result or `null`." },
+      { match: 'const hasUVs', text: "A model without `vt` lines cannot be textured." },
+      { match: 'console.warn', text: "Instead of a silent black screen: a warning in the console, and main.js draws the model in the fallback color.",
+        links: [['MDN: console.warn()', api('console/warn_static')]] },
+    ] },
+  { from: 'const positions = [];', title: 'Step 4: de-index into WebGL vertices',
+    summary: "The key idea of the loader. In OBJ, a corner like `12/40/7` picks a position, a UV and a normal independently. WebGL has only one index per vertex, which selects a position, UV and normal together. So every distinct combination becomes its own WebGL vertex.\n\nA `Map` remembers the combinations already created, so a corner shared by several triangles is stored once and reused through the index buffer.",
+    links: [w2f('loading .obj files', 'webgl-load-obj'), ['MDN: Map', js('Global_Objects/Map')]],
+    notes: [
+      { match: 'vertexIdByKey', text: "Combination key → WebGL vertex number." },
+      { match: 'const key', text: "A string such as `\"11/39/6\"` (0-based) that identifies the combination." },
+      { match: 'id === undefined', text: "A combination not seen before: create a new WebGL vertex." },
+      { match: 'positions.length / 3', text: "Each vertex so far added 3 numbers to `positions`, so this is the new vertex's number." },
+      { match: 'lookup(filePositions', text: "Reads the file position, with a clear error if the file refers to one that does not exist." },
+      { match: 'const n =', text: "The file's normal if the corner has one, otherwise the computed smooth normal for this position." },
+      { match: 'uvs.push(t[0], 1 - t[1])', text: "The V flip. OBJ puts v = 0 at the bottom of the image; WebGL's texture upload puts the image's top row at v = 0. `1 − v` turns textures right side up. If a texture looks upside down, this is the place to check." },
+      { match: 'uvs.push(0, 0)', text: "No texture coordinate: fill in (0, 0) so the arrays stay the same length." },
+      { match: 'indices.push(id)', text: "Three of these per triangle; `gl.drawElements` reads them." },
+    ] },
+  { from: 'normalizeToUnitCube(positions);', title: 'Step 5: normalize and return',
+    summary: "Models come in any units: Spot is about 1 unit tall, the teapot about 30. Centering the model and scaling it into [−1, 1] means one camera setup works for every model. A uniform scale and a translation do not change normal directions, so normals need no adjustment.\n\nThen the lists become typed arrays: fixed type, packed in memory, which is what WebGL needs.",
+    links: [['MDN: Float32Array', js('Global_Objects/Float32Array')], ['MDN: Uint32Array', js('Global_Objects/Uint32Array')]],
+    notes: [
+      { match: 'new Uint32Array', text: "32-bit indices allow more than 65,535 vertices; WebGL2 always supports them." },
+    ] },
+  { from: 'function parseCorner(token, lineNumber) {', title: 'parseCorner',
+    summary: "Parses one face corner such as `\"12\"`, `\"12/40\"`, `\"12//7\"` or `\"12/40/7\"` into 0-based indices.\n\n`\"12//7\".split('/')` gives `[\"12\", \"\", \"7\"]`: the empty string means \"no UV\". `\"12\".split('/')` gives just `[\"12\"]`, so `vt` and `vn` are `undefined`. `toIndex` turns both cases into −1." },
+  { from: 'function toIndex(field, lineNumber) {', title: 'toIndex',
+    summary: "OBJ indices start at 1; JavaScript arrays start at 0, hence `i - 1`. A missing field becomes −1. OBJ also allows negative indices (counting back from the latest vertex); they are rare, so the loader reports them clearly instead of supporting them.",
+    links: [['MDN: parseInt()', js('Global_Objects/parseInt')]] },
+  { from: 'function lookup(list, i, what) {', title: 'lookup',
+    summary: "Reads `list[i]`. Reading past the end of a JavaScript array gives `undefined` instead of an error, which would show up later as a confusing crash. This checks right away and names the problem." },
+  { from: 'function computeSmoothNormals(filePositions, triangles) {', title: 'computeSmoothNormals',
+    summary: "An area-weighted smooth normal for every file position. For each triangle: two edge vectors, their cross product (perpendicular to the triangle, with length twice its area), added to each of its three corners. Then every sum is normalized. Big triangles get more say than slivers, which usually looks better.",
+    links: [['Wikipedia: cross product', 'https://en.wikipedia.org/wiki/Cross_product'], ['Wikipedia: vertex normal', 'https://en.wikipedia.org/wiki/Vertex_normal']],
+    notes: [
+      { match: 'const sums', text: "One running total `[0, 0, 0]` per file position." },
+      { match: 'const e1', text: "Edge from corner a to corner b." },
+      { match: 'const n = [', text: "The cross product e1 × e2. With counter-clockwise corners (seen from outside), it points outward." },
+      { match: 'Math.hypot', text: "The length √(x² + y² + z²). A position no triangle uses has length 0; `|| 1` avoids dividing by zero.",
+        links: [['MDN: Math.hypot()', js('Global_Objects/Math/hypot')]] },
+    ] },
+  { from: 'function normalizeToUnitCube(positions) {', title: 'normalizeToUnitCube',
+    summary: "Finds the bounding box (min and max on each axis), its center and its longest side. Then every position is moved by −center and scaled by 2 / longest side, so the model is centered and its longest side runs from −1 to 1. Works in place on the array.",
+    notes: [
+      { match: 'const min', text: "Starts at +∞ so any real coordinate is smaller.", links: [['MDN: Infinity', js('Global_Objects/Infinity')]] },
+      { match: 'const center', text: "The middle of the box on each axis." },
+      { match: 'longestSide', text: "`|| 1` guards against a model that is a single point." },
+    ] },
+  ] },
+];
+
+// =====================================================================
+//  Syntax coloring and comment removal
+// =====================================================================
+const KEYWORDS = {
+  js: new Set(('async await break case catch class const continue else export extends for from function if ' +
+    'import in instanceof let new null of return static super this throw true false try typeof undefined while').split(' ')),
+  glsl: new Set('in out uniform layout location precision highp mediump lowp return if else for const true false'.split(' ')),
+  html: new Set(),
+};
+const TYPES = new Set('void float int bool vec2 vec3 vec4 mat3 mat4 sampler2D'.split(' '));
+
+// Returns one class name per character of `text`. Comments get 'comment'.
+function classify(text, lang) {
+  const cls = new Array(text.length).fill('');
+  const rules = lang === 'html'
+    ? [[/<!--[\s\S]*?-->/y, 'comment'], [/"[^"\n]*"/y, 'tok-string'], [/<\/?[a-zA-Z][\w-]*/y, 'tok-tag'],
+       [/#[\w-]+/y, 'tok-constant'], [/\b\d+(?:\.\d+)?/y, 'tok-number']]
+    : [[/\/\/[^\n]*/y, 'comment'], [/\/\*[\s\S]*?\*\//y, 'comment'],
+       [/#[^\n]*/y, lang === 'glsl' ? 'tok-pre' : ''],
+       [/'(?:\\.|[^'\\\n])*'/y, 'tok-string'], [/"(?:\\.|[^"\\\n])*"/y, 'tok-string'],
+       [/`(?:\\.|[^`\\])*`/y, 'tok-string'], [/\b\d+(?:\.\d+)?(?:[eE][-+]?\d+)?\b/y, 'tok-number'],
+       [/[A-Za-z_$][\w$]*/y, 'word']];
+  let i = 0;
+  while (i < text.length) {
+    let matched = false;
+    for (const [re, c] of rules) {
+      re.lastIndex = i;
+      const m = re.exec(text);
+      if (!m || !m[0].length) continue;
+      let kind = c;
+      if (c === 'word') {
+        const word = m[0];
+        const next = text.slice(i + word.length).trimStart()[0];
+        kind = KEYWORDS[lang].has(word) ? 'tok-keyword'
+          : TYPES.has(word) && lang === 'glsl' ? 'tok-type'
+          : /^[A-Z][A-Z0-9_]+$/.test(word) ? 'tok-constant'
+          : next === '(' ? 'tok-function' : '';
+      }
+      for (let k = i; k < i + m[0].length; k++) cls[k] = kind;
+      i += m[0].length;
+      matched = true;
+      break;
+    }
+    if (!matched) i++;
+  }
+  return cls;
+}
+
+// Clean up a comment's text for showing in the panel.
+function commentText(raw) {
+  return raw.replace(/^\s*(\/\*\*?|\*\/|\*|\/\/|<!--)\s?/, '').replace(/\s*(\*\/|-->)\s*$/, '').trimEnd();
+}
+const isDivider = (s) => /^[-=\s]*$/.test(s);
+
+// Split a file into lines with comments removed. TODO comments are kept, because
+// they mark where your work goes. Each kept line remembers the comment that was
+// on it, or directly above it, so the panel can still show it.
+function stripComments(text, lang) {
+  const cls = classify(text, lang);
+  const out = [];
+  let pending = [];
+  let offset = 0;
+  let inTodo = false; // the previous line was a TODO comment (keep its continuation lines)
+  for (const [index, raw] of text.replace(/\r/g, '').split('\n').entries()) {
+    const lineCls = cls.slice(offset, offset + raw.length);
+    offset += raw.length + 1;
+    const commentChars = [...raw].filter((_, i) => lineCls[i] === 'comment').join('');
+    const commentOnly = commentChars.trim() !== '' && commentChars.trim() === raw.trim();
+    const isTodo = /TODO/.test(commentChars) || (inTodo && commentOnly);
+    inTodo = isTodo;
+    const kept = [];
+    for (let i = 0; i < raw.length; i++) {
+      if (lineCls[i] !== 'comment' || isTodo) kept.push([raw[i], lineCls[i] === 'comment' ? 'tok-todo' : lineCls[i]]);
+    }
+    while (kept.length && /\s/.test(kept[kept.length - 1][0])) kept.pop();
+    const comment = commentText(commentChars);
+
+    if (!kept.length) {
+      if (!raw.trim()) { pending = []; out.push(null); continue; } // blank line
+      if (comment && !isDivider(comment)) pending.push(comment);   // comment-only line: removed
+      continue;
+    }
+    const own = !isTodo && comment && !isDivider(comment) ? [comment] : [];
+    out.push({ number: index + 1, chars: kept, text: kept.map((c) => c[0]).join(''),
+               comment: [...pending, ...own].join('\n') });
+    pending = [];
+  }
+  return out;
+}
+
+// =====================================================================
+//  Building the page
+// =====================================================================
+const make = (tag, className, text) => {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+};
+
+// `code` in backticks becomes <code>; blank lines separate paragraphs.
+function richParagraphs(text, className) {
+  return text.split('\n\n').map((para) => {
+    const p = make('p', className);
+    p.append(...para.split('`').map((part, i) => {
+      if (i % 2 === 0) return document.createTextNode(part);
+      return make('code', '', part);
+    }));
+    return p;
+  });
+}
+
+function linkList(links) {
+  const list = make('ul', 'link-list');
+  for (const [text, url] of links) {
+    const li = make('li');
+    const a = make('a', '', text);
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    li.append(a);
+    list.append(li);
+  }
+  return list;
+}
+
+const explore = {
+  tabs: document.getElementById('file-tabs'),
+  nav: document.getElementById('explore-nav'),
+  code: document.getElementById('explore-code'),
+  section: document.getElementById('explore-section'),
+  line: document.getElementById('explore-line'),
+};
+const sources = {};        // path -> fetched text, or { error }
+const stale = [];          // anchors that no longer match the code
+let currentFile = null;
+let exploreRows = [];      // every rendered line: { row, section, note, line }
+let hoveredSection = null;
+let selectedRow = null;
+
+// Group a file's lines into its sections and attach the line notes.
+function layoutFile(file) {
+  const lines = stripComments(sources[file.path], file.lang);
+  const starts = [];
+  let searchFrom = 0;
+  for (const section of file.sections) {
+    const i = lines.findIndex((l, j) => j >= searchFrom && l && l.text.includes(section.from));
+    if (i < 0) { stale.push(`${file.path}: section "${section.title}" (cannot find "${section.from}")`); continue; }
+    starts.push([i, section]);
+    searchFrom = i + 1;
+  }
+  const groups = starts.map(([start, section], k) => {
+    const end = k + 1 < starts.length ? starts[k + 1][0] : lines.length;
+    // Lines before the first section belong to it.
+    const from = k === 0 ? 0 : start;
+    let body = lines.slice(from, end);
+    // Collapse runs of blank lines; drop blank lines at either end.
+    body = body.filter((l, i) => l || (i > 0 && body[i - 1]));
+    while (body.length && !body[0]) body.shift();
+    while (body.length && !body[body.length - 1]) body.pop();
+    const notes = new Array(body.length).fill(null);
+    let after = 0;
+    for (const note of section.notes || []) {
+      const i = body.findIndex((l, j) => j >= after && l && l.text.includes(note.match));
+      if (i < 0) { stale.push(`${file.path}: note in "${section.title}" (cannot find "${note.match}")`); continue; }
+      notes[i] = note;
+      after = i + 1;
+    }
+    return { section, lines: body, notes };
+  });
+  return groups;
+}
+
+function renderFile(file) {
+  currentFile = file;
+  hoveredSection = null;
+  selectedRow = null;
+  exploreRows = [];
+  for (const tab of explore.tabs.children) tab.setAttribute('aria-selected', String(tab.dataset.path === file.path));
+
+  if (typeof sources[file.path] !== 'string') {
+    explore.code.replaceChildren(make('p', 'error',
+      `  Could not load ${file.path} (${sources[file.path].error}). Open this page from the project's local web server.`));
+    explore.nav.replaceChildren();
+    renderSectionPanel();
+    renderLinePanel();
+    return;
+  }
+
+  const groups = file._groups;
+  const blocks = groups.map(({ section, lines, notes }, s) => {
+    const color = SECTION_COLORS[s % SECTION_COLORS.length];
+    const block = make('div', 'code-section');
+    block.dataset.index = s;
+    block.style.setProperty('--section-color', color);
+    block.append(make('span', 'section-tag', section.title));
+    lines.forEach((line, i) => {
+      const note = notes[i];
+      const comment = line && line.comment;
+      const row = make('div', 'code-line' + (note ? ' has-note' : comment ? ' has-comment' : ''));
+      row.dataset.index = exploreRows.length;
+      row.append(make('span', 'ln', line ? String(line.number) : ''), make('span', 'dot'));
+      const code = make('span', 'code-text');
+      if (line) {
+        let k = 0;
+        while (k < line.chars.length) {
+          const c = line.chars[k][1];
+          let m = k + 1;
+          while (m < line.chars.length && line.chars[m][1] === c) m++;
+          const piece = line.chars.slice(k, m).map((x) => x[0]).join('');
+          code.append(c ? make('span', c, piece) : document.createTextNode(piece));
+          k = m;
+        }
+      }
+      row.append(code);
+      block.append(row);
+      exploreRows.push({ row, section, note, line });
+    });
+    return block;
+  });
+  explore.code.replaceChildren(...blocks);
+
+  explore.nav.replaceChildren(...groups.map(({ section }, s) => {
+    const chip = make('button', 'nav-chip', section.title);
+    chip.type = 'button';
+    chip.style.setProperty('--section-color', SECTION_COLORS[s % SECTION_COLORS.length]);
+    chip.addEventListener('click', () => {
+      const first = exploreRows.findIndex((r) => r.section === section);
+      selectRow(first);
+      blocks[s].scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    return chip;
+  }));
+
+  renderSectionPanel();
+  renderLinePanel();
+}
+
+// =====================================================================
+//  The side panel
+// =====================================================================
+
+// The section box shows the hovered section, or else the selected line's
+// section, or else how to explore plus what this file is.
+function renderSectionPanel() {
+  const section = hoveredSection || (selectedRow !== null ? exploreRows[selectedRow].section : null);
+  if (!section) {
+    explore.section.replaceChildren(
+      make('p', 'panel-kicker', currentFile ? currentFile.path : 'How to explore'),
+      ...(currentFile ? richParagraphs(currentFile.intro) : []),
+      make('h3', '', 'How to explore'),
+      make('p', '', 'Hover over the code to see which part of the file it belongs to and what that part does.'),
+      make('p', '', 'Click a line to read about it. Lines marked • have a note; lines marked ◦ had a comment in the source file. Arrow keys move between lines.'),
+    );
+    return;
+  }
+  const children = [make('p', 'panel-kicker', 'Section'), make('h3', '', section.title), ...richParagraphs(section.summary)];
+  if (section.links && section.links.length) children.push(make('p', 'panel-kicker', 'Read more'), linkList(section.links));
+  explore.section.replaceChildren(...children);
+}
+
+function renderLinePanel() {
+  if (selectedRow === null) { explore.line.hidden = true; return; }
+  const { note, line } = exploreRows[selectedRow];
+  const lineCode = make('pre', 'panel-code', line ? line.text.trim() : '(blank line)');
+  const children = [make('p', 'panel-kicker', line ? `Line ${line.number}` : 'Blank line'), lineCode];
+  if (note) {
+    children.push(...richParagraphs(note.text));
+    if (note.links && note.links.length) children.push(linkList(note.links));
+  } else if (!line || !line.comment) {
+    children.push(make('p', 'note', 'No note for this line. The section summary below explains what it is part of.'));
+  }
+  if (line && line.comment) {
+    const details = make('details', 'orig-comment');
+    details.open = !note;
+    details.append(make('summary', '', 'Comment in the source file'), make('pre', '', line.comment));
+    children.push(details);
+  }
+  explore.line.replaceChildren(...children);
+  explore.line.hidden = false;
+}
+
+// =====================================================================
+//  Hover, click, keys, tabs
+// =====================================================================
+function setHover(section) {
+  if (section === hoveredSection) return;
+  hoveredSection = section;
+  const sections = currentFile._groups.map((g) => g.section);
+  for (const block of explore.code.children) {
+    block.classList.toggle('hover', section !== null && sections[block.dataset.index] === section);
+  }
+  renderSectionPanel();
+}
+
+function selectRow(index) {
+  if (selectedRow !== null) exploreRows[selectedRow].row.classList.remove('selected');
+  selectedRow = index;
+  exploreRows[index].row.classList.add('selected');
+  renderSectionPanel();
+  renderLinePanel();
+}
+
+explore.code.addEventListener('mouseover', (event) => {
+  const row = event.target.closest('.code-line');
+  if (row) setHover(exploreRows[row.dataset.index].section);
+});
+explore.code.addEventListener('mouseleave', () => setHover(null));
+explore.code.addEventListener('click', (event) => {
+  const row = event.target.closest('.code-line');
+  if (row) selectRow(Number(row.dataset.index));
+});
+explore.code.addEventListener('keydown', (event) => {
+  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+  event.preventDefault();
+  const step = event.key === 'ArrowDown' ? 1 : -1;
+  const from = selectedRow === null ? (step === 1 ? -1 : exploreRows.length) : selectedRow;
+  const next = Math.min(exploreRows.length - 1, Math.max(0, from + step));
+  selectRow(next);
+  exploreRows[next].row.scrollIntoView({ block: 'nearest' });
+});
+
+function showFile(path) {
+  const file = FILES.find((f) => f.path === path) || FILES[0];
+  history.replaceState(null, '', '#' + file.path);
+  renderFile(file);
+}
+
+async function start() {
+  await Promise.all(FILES.map(async (file) => {
+    try {
+      const response = await fetch(file.path, { cache: 'no-store' });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      sources[file.path] = await response.text();
+      file._groups = layoutFile(file);
+    } catch (err) {
+      sources[file.path] = { error: err.message };
+    }
+  }));
+
+  explore.tabs.replaceChildren(...FILES.map((file) => {
+    const tab = make('button', 'file-tab', file.path);
+    tab.type = 'button';
+    tab.setAttribute('role', 'tab');
+    tab.dataset.path = file.path;
+    tab.append(make('span', 'who' + (file.you ? ' you' : ''), file.who));
+    tab.addEventListener('click', () => showFile(file.path));
+    return tab;
+  }));
+
+  if (stale.length) {
+    const box = make('div', 'warn');
+    box.append(make('strong', '', `${stale.length} note(s) no longer match the code.`),
+      document.createTextNode(' The code changed since they were written; update them in the FILES section of code-explorer.html.'));
+    const list = make('ul');
+    stale.forEach((s) => list.append(make('li', '', s)));
+    box.append(list);
+    document.getElementById('stale').replaceChildren(box);
+  }
+  showFile(decodeURIComponent(location.hash.slice(1)));
+}
+
+// Theme (remembered per browser; storage may be unavailable, which is fine).
+const dark = document.getElementById('dark-mode');
+let theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+try { theme = localStorage.getItem('explorer-theme') || theme; } catch { /* ignore */ }
+dark.checked = theme === 'dark';
+document.documentElement.dataset.theme = theme;
+dark.addEventListener('change', () => {
+  const t = dark.checked ? 'dark' : 'light';
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem('explorer-theme', t); } catch { /* ignore */ }
+});
+
+start();
+</script>
+</body>
+</html>

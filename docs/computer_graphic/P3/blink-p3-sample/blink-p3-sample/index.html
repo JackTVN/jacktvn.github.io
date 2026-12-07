@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Project 3: Textured Model Viewer</title>
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #26262b;
+                 font: 14px/1.4 system-ui, sans-serif; color: #eee; }
+    #canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    #panel { position: absolute; top: 12px; left: 12px; padding: 10px 12px; min-width: 220px;
+             background: rgba(0, 0, 0, 0.55); border-radius: 6px; }
+    #panel label { display: block; margin-bottom: 6px; }
+    #panel .hint { margin-top: 8px; font-size: 12px; color: #bbb; }
+    #panel .credits { margin-top: 6px; max-width: 260px; font-size: 11px; color: #999; }
+    #panel .credits a { color: #9cf; }
+    #status { margin-top: 6px; font-size: 12px; color: #9cf; }
+    #error { position: absolute; inset: 0; margin: auto; width: min(560px, 90%); height: fit-content;
+             padding: 16px; background: #5a1d1d; border: 1px solid #c44; border-radius: 6px;
+             white-space: pre-wrap; font-family: ui-monospace, monospace; }
+  </style>
+</head>
+<body>
+  <canvas id="canvas"></canvas>
+
+  <div id="panel">
+    <label>
+      Model
+      <select id="model-select">
+        <option value="spot" selected>Spot the cow</option>
+        <option value="teapot">Utah teapot</option>
+      </select>
+    </label>
+    <button id="reset-view" type="button">Reset view</button>
+    <div id="status"></div>
+    <div class="hint">Drag: orbit · Shift/right-drag: pan · Wheel: zoom · R: reset</div>
+    <div class="credits">
+      Spot: Keenan Crane, public domain
+      (<a href="https://www.cs.cmu.edu/~kmcrane/Projects/ModelRepository/" target="_blank" rel="noopener">model repository</a>).<br>
+      Teapot and bricks: Univ. of Utah
+      <a href="https://graphics.cs.utah.edu/courses/cs4600/fall2026/?prj=4" target="_blank" rel="noopener">CS 4600</a>
+      (Cem Yuksel); Martin Newell's 1975 Utah teapot.
+    </div>
+
+    <!-- TODO (UI controls): add inputs for your light settings here. -->
+  </div>
+
+  <div id="error" hidden></div>
+
+  <!-- gl-matrix is a classic script: it runs first and creates the global `glMatrix`.
+       Module scripts (below) always run after classic scripts like this one. -->
+  <script src="lib/gl-matrix-min.js"></script>
+  <script type="module" src="main.js"></script>
+</body>
+</html>
