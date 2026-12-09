@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Implementation Documentation</title>
+  <style>
+    body {
+      max-width: 1000px;
+      margin: 32px auto;
+      padding: 0 24px;
+      font-family: Arial, Helvetica, sans-serif;
+      line-height: 1.55;
+      color: #222;
+      background: #fff;
+    }
+    h1, h2, h3 { line-height: 1.25; }
+    h1 { margin-bottom: 0.25em; }
+    h2 { margin-top: 1.8em; border-bottom: 1px solid #ccc; padding-bottom: 0.25em; }
+    h3 { margin-top: 1.25em; }
+    p { margin: 0.65em 0; font-size: 16px;}
+    figure { margin: 1em 0 1.5em; }
+    .image-placeholder {
+      min-height: 170px;
+      border: 1px dashed #999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #777;
+      background: #fafafa;
+    }
+    img {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+    figcaption { margin-top: 0.4em; font-size: 0.92em; color: #555; width: 100%; text-align: center; }
+    code { font-family: Consolas, "Courier New", monospace; }
+    pre {
+      overflow-x: auto;
+      padding: 12px;
+      background: #f5f5f5;
+      border: 1px solid #ddd;
+    }
+    ul, ol { padding-left: 1.5em; }
+  </style>
+</head>
+<body>
+  <h1>Implementation Documentation (Project 3)</h1>
+  <h2>Design</h2>
+
+  <p>
+    The main design was not figured out at the beginning, and majority of the "design" that is in the project 
+    happen at implementation time.
+    The main idea that appear in my mind from the start is to work with glass.
+    There are no grand reason for this, I like glass, and they look cool under light, 
+    which was the main focus of this project.
+    Because of this, a lot of design documentation will go alongside the implemenatation details instead,
+    since I believe it fit better, as they existed based on the implementation that I decided to do.
+  </p>
+
+  <h2>Implementation Details</h2>
+
+  <p>
+    Use WebGL to render loaded 3D models by given base code, with slight change on some level
+    for more effect/moving stuff, and big change on shader stuff.
+  </p>
+
+  <p>
+    Model obj, some UI elements,and some small spawning scripts are done using ChatGPT, 
+    but majority of code & shader stuff are written
+    by hand, with some copy from internet.
+  </p>
+
+  <h2>Texture Mapping</h2>
+
+  <p>
+    Texture images are loaded using helper code together with corresponding OBJ model.
+    The image is uploaded as a 2D WebGL texture and sampled in the fragment
+    shader using the model's texture coordinates. The texture is bound to
+    texture unit 0, and the shader sampler is set to read from that unit.
+    There is also a fallback texture color that is used when the model does not provide
+    texture coordinates.
+  </p>
+
+  <p>
+    For this project, I kinda left out the majority of the texture mapping stuff to focus
+    on shader stuff, so the main texture was a 1x1 white pixel used as a base color for the glass material.
+  </p>
+
+  <h2>Lighting and Material Shading</h2>
+
+  <p>
+    The base lighting calculations are performed in the fragment shader, with structure and base code
+    taken from the starter code. Interpolated normal is normalized before use, view direction is
+    calculated from the camera position and fragment's world-space position.
+  </p>
+
+  <p>
+    The diffuse term is based on the dot product between the surface normal and the direction toward the light. 
+    The specular term uses the halfway vector between the light direction and view direction. 
+    The shininess value controls how concentrated the highlight appears (simplier put, how "direct"
+    the surface is toward the light to be able to reflect it), 
+    while the specular control changes its strength in general. 
+    The implementation flips the normal when necessary so that 
+    the lighting can also be evaluated on the opposite side of a surface.
+  </p>
+
+  <figure>
+    <div class="image"><img src="doc_img/high_shiny.png" alt="High Shiny"></div>
+    <figcaption> At high shininess, only some face directly toward the light is illuminated</figcaption>
+  </figure>
+
+  <figure>
+    <div class="image"><img src="doc_img/low_shiny.png" alt="Low Shiny"></div>
+    <figcaption> At low shininess, most of the shard face that is even slightly titled toward the light is illuminated</figcaption>
+  </figure>
+
+  <p>
+    A Fresnel-style rim effect is also used. It becomes stronger when the
+    viewing direction is close to parallel with the surface, which produces a
+    brighter outline near grazing angles.
+    This help create some depth when there is no light stuff happening.
+  </p>
+
+  <figure>
+    <div class="image"><img src="doc_img/fresnel.png" alt="Fresnel Effect"></div>
+    <figcaption> To be honest, this one is only really noticeable when object is entirely solid with no light </figcaption>
+  </figure>
+
+  <p>
+    The mirror option adds a simple environment reflection. 
+    Rather than sampling a real environment map, the shader estimates the reflected
+    environment using a dark-to-blue sky gradient and highlights associated with the lights. 
+    (The original version of this was to actually use ray tracing, 
+    but I didn't have enough time, so it's just this now)
+  </p>
+
+  <h2>Transparency and Drawing Order</h2>
+
+  <p>
+    Blending is enabled when the resulting opacity is below 1. The
+    shaders output premultiplied-alpha color, and the application uses
+    <code>class="BLEND"</code>. This allows the surface body to fade while specular highlights
+    and reflections remain visible.
+  </p>
+
+  <p>
+    Transparent objects cannot be drawn in usual order since
+    blending need object to be rendered in furthest to nearest order relative to the camera
+    => sorts the object instances by their squared distance from the camera before drawing
+    them.
+  </p>
+  <figure>
+    <div class="image"><img src="doc_img/blend.png" alt="Blending"></div>
+    <figcaption> Faces of a shard blending with another due to transparency</figcaption>
+  </figure>
+
+  <h2>Level 1 - Model Viewer</h2>
+
+  <figure>
+    <div class="image"><img src="doc_img/level1.png" alt="Level 1 - Model Viewer"></div>
+    <figcaption>Level 1</figcaption>
+  </figure>
+
+  <p>
+    Level 1 is a simple viewer of the original 2 models, and then a random 
+    mess of glass shards in random positions, rotations, and scales. The shards are rendered
+    similar to 2nd Project, using instanced drawing to reduce lantency when rotating the camera around, or
+    doing any other changes to the scene.
+  </p>
+
+  <p>
+    The scene uses six light positions placed along the positive and negative
+    X, Y, and Z axes, each has an independent intensity value, where
+    zero disables it. The positions are stored in an array and sent
+    to the shader as a uniform array. The fragment shader loops through the
+    six lights and adds up their diffuse and specular contributions.
+    This makes it possible to illuminate the model from different directions
+    without creating a separate shader for each light.
+  </p>
+
+  <p>
+    The shininess slider is mapped exponentially using a power of two. This
+    gives a wider useful range for the specular exponent than a direct linear
+    mapping. The material also includes a specular strength, transparency,
+    and mirror toggle.
+  </p>
+
+  <h2>Level 2 - Glass Orb</h2>
+
+  <figure>
+    <div class="image"><img src="doc_img/level2.png" alt="Level 2 - Glass Orb"></div>
+    <figcaption>Level 2</figcaption>
+  </figure>
+
+  <p>
+    Level 2 arranges 100 copies of the shard mesh around a sphere. 
+    The placement uses a Fibonacci-sphere distribution. 
+    (Can be seen from <a href="https://www.designcoding.net/fibonacci-sphere/">here</a>)
+    Each shard receives a position and an orientation frame so that its flat face points outward
+    from the center.
+    I did this with the intention of highlighting how the lighting system work, since this uniform
+    setting allow light interaction to be clearer, and also to show how the glass material w/ 
+    transparency/shiny/etc. work in these conditions (without glass position randomness).
+  </p>
+
+  <h2>Level 3 - Glass Orb (but like, slightly cooler one)</h2>
+
+  <figure>
+    <div class="image"><img src="doc_img/level3.png" alt="Level 3 - Glass Orb (but like, slightly cooler one)"></div>
+    <figcaption>Level 3</figcaption>
+  </figure>
+
+  <p>
+    Level 3 have a colored light that can rotate around the
+    X, Y, and Z axes. The light color is selected through a hue value and
+    converted from HSV to RGB.
+
+  <h3>Object Edge</h3>
+
+  <p>
+    Usae barycentric coordinates to draw the edges of each shard. 
+    These values are interpolated across the triangle by the rasterizer. In
+    the fragment shader, the smallest barycentric component indicates
+    proximity to an edge. Derivatives of that value are used to estimate its
+    change per screen pixel, allowing the edge width to be specified in
+    pixels instead of depending directly on the model's scale or distance
+    from the camera.
+  </p>
+
+  <p>
+    A further issue is that a flat polygon can be represented by multiple
+    triangles. Drawing every triangle edge would reveal the diagonal used to
+    split a polygon, even though that diagonal is not a visible edge of the
+    shard. To avoid this, the CPU checks which triangle edges are shared by
+    two triangles with nearly identical face normals. Those shared edges are
+    marked as hidden in an edge-mask attribute. The fragment shader ignores
+    them when calculating the outline.
+  </p>
+
+  <p>
+    For this level specifically, I tried to have the edge appear as transparent,
+    to create a cool effect of the glass being made of "shard-like" triangle.
+    I also used a different blendFunc for the edge to allow it to disappear completely
+    (<code>gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA)</code>).
+    This ended up a bit not noticeable, and the edge on some of the non-triangle face
+    appear a little weird.
+  </p>
+
+  <figure>
+    <div class="image"><img src="doc_img/level3_bary_weird.png" alt="Weird Transparent Edge Effect"></div>
+    <figcaption>Weird Transparent Edge Effect that happen when edge width is too large</figcaption>
+  </figure>
+
+  <h2>Level 4 - Glass Waterfall</h2>
+
+  <figure>
+    <div class="image"><img src="doc_img/level4.png" alt="Level 4 - Glass Waterfall"></div>
+    <figcaption>Level 4</figcaption>
+  </figure>
+
+  <p>
+    Instead of arranging the shards around a sphere, this level creates
+    a wall of 220 shard instances. Each instance has its own position, size,
+    fall speed, rotation axis, rotation speed, and color.
+
+  </p>
+
+  <h3>Animated Shard Instances</h3>
+
+  <p>
+    The waterfall is updated once per rendered frame. Each shard's vertical
+    position is reduced according to its speed, the user-selected speed
+    multiplier, and the elapsed time since the previous frame. Its rotation
+    angle is updated in the same way. When a shard passes below the floor,
+    it is assigned new random properties and placed above the top of the
+    scene.
+  </p>
+
+  <h3>Spotlight Shading</h3>
+
+  <p>
+    One spotlight is positioned in front of the waterfall and aimed toward its center. 
+    The shader compares the direction from the light to the fragment with the spotlight
+    direction. The cosine of the inner and outer beam angles defines a
+    transition region: the light remains at full strength inside the inner
+    region and fades toward zero at the outer edge. The beam-width control
+    changes these angles.
+  </p>
+
+  <figure>
+    <div class="image"><img src="doc_img/spotlight.png" alt="Spotlight Shading"></div>
+    <figcaption>Spotlight Shading making only the centered area bright</figcaption>
+  </figure>
+
+  <h2><a href="index.html"> Demo </a></h2>
+  <h2><a href="https://github.com/JackTVN/jacktvn.github.io/tree/main/docs/computer_graphic/P3"> Source </a></h2>
+  <h2> Video </h2>
+  <video width="960" height="540" controls>
+    <source src="documentation_video.mp4" type="video/mp4">
+    Your browser does not support the video tag.
+</body>
+</html>
